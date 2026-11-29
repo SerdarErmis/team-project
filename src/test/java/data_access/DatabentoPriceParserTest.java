@@ -8,6 +8,8 @@ import java.util.List;
 
 import static org.junit.Assert.*;
 
+import java.time.Instant;
+
 public class DatabentoPriceParserTest {
 
     private final DatabentoPriceParser parser =
@@ -49,4 +51,33 @@ public class DatabentoPriceParserTest {
 
         parser.parse(csv);
     }
+
+    @Test
+    public void testRealDatabentoCsvFormat() throws IOException {
+        String csv =
+                "ts_event,rtype,publisher_id,instrument_id,"
+                        + "open,high,low,close,volume\n"
+                        + "2026-11-02T00:00:00.000000000Z,"
+                        + "35,1,415887,"
+                        + "447.500000000,452.000000000,"
+                        + "446.500000000,447.750000000,128345\n";
+
+        List<PriceBar> bars = parser.parse(csv);
+
+        assertEquals(1, bars.size());
+
+        PriceBar bar = bars.get(0);
+
+        assertEquals(447.50, bar.getOpen(), 0.001);
+        assertEquals(452.00, bar.getHigh(), 0.001);
+        assertEquals(446.50, bar.getLow(), 0.001);
+        assertEquals(447.75, bar.getClose(), 0.001);
+        assertEquals(128345L, bar.getVolume());
+
+        assertEquals(
+                Instant.parse("2026-11-02T00:00:00Z"),
+                bar.getTimestamp()
+        );
+    }
+
 }
