@@ -27,6 +27,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.Assert.*;
 
+import use_case.watchlist.WatchlistCommodityDataAccessInterface;
+import java.util.Optional;
+
 public class WatchlistViewTest {
     @BeforeClass
     public static void startToolkit() {
@@ -171,8 +174,16 @@ public class WatchlistViewTest {
         java.beans.PropertyChangeListener listener = e -> events.add((WatchlistState)e.getNewValue());
         model.addPropertyChangeListener(listener);
         WatchlistPresenter presenter = new WatchlistPresenter(model);
-        WatchlistInteractor interactor = new WatchlistInteractor(
-                Map.of("ZW=F", new Commodity("ZW=F", 12.5, "USD")), presenter);
+
+        Map<String, Commodity> commodities = Map.of(
+                "ZW=F", new Commodity("ZW=F", 12.5, "USD")
+        );
+
+        WatchlistCommodityDataAccessInterface gateway =
+                ticker -> Optional.ofNullable(commodities.get(ticker));
+
+        WatchlistInteractor interactor =
+                new WatchlistInteractor(gateway, presenter);
         interactor.execute(new WatchlistInputData("ZW=F"));
         interactor.execute(new WatchlistInputData("ZC=F"));
         interactor.execute(new WatchlistInputData("  "));

@@ -4,8 +4,12 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
 public class WatchlistViewModel {
-    private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
-    private volatile WatchlistState state = new WatchlistState("", "", "", "");
+
+    private final PropertyChangeSupport changes =
+            new PropertyChangeSupport(this);
+
+    private volatile WatchlistState state =
+            new WatchlistState("", "", "", "");
 
     public WatchlistState getState() {
         return state;
@@ -17,11 +21,13 @@ public class WatchlistViewModel {
         changes.firePropertyChange("state", old, next);
     }
 
-    public void addPropertyChangeListener(PropertyChangeListener listener) {
+    public void addPropertyChangeListener(
+            PropertyChangeListener listener) {
         changes.addPropertyChangeListener(listener);
     }
 
-    public void removePropertyChangeListener(PropertyChangeListener listener) {
+    public void removePropertyChangeListener(
+            PropertyChangeListener listener) {
         changes.removePropertyChangeListener(listener);
     }
 }

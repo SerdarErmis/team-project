@@ -21,6 +21,9 @@ import java.util.Map;
 import java.util.Random;
 import java.util.stream.Collectors;
 
+import use_case.watchlist.WatchlistCommodityDataAccessInterface;
+import java.util.Optional;
+
 public class AppBuilder {
     private String ticker = "ZW=F";
     private String period = "1m";
@@ -40,7 +43,13 @@ public class AppBuilder {
                 row -> row.ticker, row -> new Commodity(row.ticker, Double.parseDouble(row.price), "")));
         WatchlistViewModel model = new WatchlistViewModel();
         WatchlistPresenter presenter = new WatchlistPresenter(model);
-        WatchlistInteractor selection = new WatchlistInteractor(samples, presenter);
+
+        WatchlistCommodityDataAccessInterface commodityDAO =
+                ticker -> Optional.ofNullable(samples.get(ticker));
+
+        WatchlistInteractor selection =
+                new WatchlistInteractor(commodityDAO, presenter);
+
         WatchlistView watchlist = new WatchlistView(model, new WatchlistController(selection));
 
         watchlist.setOnCommoditySelected(selected -> {
