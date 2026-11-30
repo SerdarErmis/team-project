@@ -81,8 +81,20 @@ public class DatabentoHttpClient {
                 return response.body();
             }
 
+            String errorBody = response.body();
+
+            if (errorBody == null) {
+                errorBody = "";
+            }
+
+            String details = errorBody.substring(
+                    0, Math.min(errorBody.length(), 800)
+            );
+
             throw new IllegalStateException(
-                    "Databento returned HTTP " + response.statusCode()
+                    "Databento returned HTTP "
+                            + response.statusCode()
+                            + ": " + details
             );
 
         } catch (InterruptedException e) {

@@ -58,6 +58,7 @@ public final class PriceHistoryRequestHandler implements AutoCloseable {
         }
 
         Instant end = clock.instant()
+                .minus(1, ChronoUnit.DAYS)
                 .truncatedTo(ChronoUnit.DAYS);
 
         Instant start;

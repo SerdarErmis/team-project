@@ -28,6 +28,11 @@ import data_access.DemoCommodityMarketData;
 import use_case.market_data.CommodityMarketDataAccessInterface;
 import java.time.Clock;
 
+import data_access.CachedCommodityMarketDataAccessObject;
+import data_access.DatabentoCommodityMarketDataAccessObject;
+import data_access.DatabentoHttpClient;
+import data_access.DatabentoPriceParser;
+
 public class AppBuilder {
     private String ticker = "ZW=F";
     private String period = "1m";
@@ -66,8 +71,38 @@ public class AppBuilder {
 
         Clock clock = Clock.systemUTC();
 
-        CommodityMarketDataAccessInterface marketData =
-                DemoCommodityMarketData.create(clock);
+        CommodityMarketDataAccessInterface marketData;
+
+        String dataSource = System.getenv("AGRIBERG_DATA_SOURCE");
+
+        if ("databento".equalsIgnoreCase(dataSource)) {
+            String apiKey = System.getenv("DATABENTO_API_KEY");
+
+            if (apiKey == null || apiKey.isBlank()) {
+                throw new IllegalStateException(
+                        "DATABENTO_API_KEY is not configured."
+                );
+            }
+
+            DatabentoHttpClient client =
+                    new DatabentoHttpClient(apiKey);
+
+            DatabentoPriceParser parser =
+                    new DatabentoPriceParser();
+
+            DatabentoCommodityMarketDataAccessObject databentoDAO =
+                    new DatabentoCommodityMarketDataAccessObject(
+                            client, parser
+                    );
+
+            marketData =
+                    new CachedCommodityMarketDataAccessObject(
+                            databentoDAO
+                    );
+
+        } else {
+            marketData = DemoCommodityMarketData.create(clock);
+        }
 
         PriceHistoryRequestHandler historyHandler =
                 new PriceHistoryRequestHandler(
