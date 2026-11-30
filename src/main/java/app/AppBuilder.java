@@ -11,18 +11,22 @@ import view.MainLayoutView;
 import view.MapView;
 import view.ViewManager;
 import view.WatchlistView;
-import view.WatchlistView.Candle;
 import view.WatchlistView.CommodityRow;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Random;
 import java.util.stream.Collectors;
 
 import use_case.watchlist.WatchlistCommodityDataAccessInterface;
 import java.util.Optional;
+
+import interface_adapter.price_history.PriceHistoryViewModel;
+import view.PriceHistoryViewBinder;
+
+import data_access.DemoCommodityMarketData;
+import use_case.market_data.CommodityMarketDataAccessInterface;
+import java.time.Clock;
 
 public class AppBuilder {
     private String ticker = "ZW=F";
@@ -52,15 +56,37 @@ public class AppBuilder {
 
         WatchlistView watchlist = new WatchlistView(model, new WatchlistController(selection));
 
+        PriceHistoryViewModel priceHistoryViewModel =
+                new PriceHistoryViewModel();
+
+        new PriceHistoryViewBinder(
+                priceHistoryViewModel,
+                watchlist
+        );
+
+        Clock clock = Clock.systemUTC();
+
+        CommodityMarketDataAccessInterface marketData =
+                DemoCommodityMarketData.create(clock);
+
+        PriceHistoryRequestHandler historyHandler =
+                new PriceHistoryRequestHandler(
+                        marketData,
+                        priceHistoryViewModel,
+                        clock
+                );
+
         watchlist.setOnCommoditySelected(selected -> {
             ticker = selected;
             watchlist.setChartVisible(true);
-            watchlist.setPriceHistory(sampleCandles(ticker, period));
+            historyHandler.request(ticker, period);
         });
+
         watchlist.setOnTimeRangeSelected(selected -> {
             period = selected;
-            watchlist.setPriceHistory(sampleCandles(ticker, period));
+            historyHandler.request(ticker, period);
         });
+
         watchlist.setOnSearch(query -> {
             String text = query.trim().toLowerCase(Locale.ROOT);
             watchlist.setCommodities(rows.stream().filter(r -> r.name.toLowerCase(Locale.ROOT).contains(text)
@@ -92,31 +118,5 @@ public class AppBuilder {
 
         return new CommodityRow(
                 name, ticker, price, change, trend);
-    }
-
-    private static List<Candle> sampleCandles(
-            String ticker, String range) {
-
-        Random random = new Random(
-                (ticker + range).hashCode());
-
-        List<Candle> candles = new ArrayList<>();
-        double price = 500;
-
-        for (int i = 0; i < 45; i++) {
-            double open = price;
-            double close = open + random.nextDouble() * 30 - 15;
-            double high = Math.max(open, close)
-                    + random.nextDouble() * 10;
-            double low = Math.min(open, close)
-                    - random.nextDouble() * 10;
-
-            candles.add(new Candle(
-                    open, high, low, close));
-
-            price = close;
-        }
-
-        return candles;
     }
 }

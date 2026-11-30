@@ -30,6 +30,8 @@ import static org.junit.Assert.*;
 import use_case.watchlist.WatchlistCommodityDataAccessInterface;
 import java.util.Optional;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 public class WatchlistViewTest {
     @BeforeClass
     public static void startToolkit() {
@@ -61,28 +63,76 @@ public class WatchlistViewTest {
 
     @Test
     public void previewUsesLocalQuotesAndCandles() throws Exception {
+        AtomicReference<Canvas> chartRef = new AtomicReference<>();
+
         onFx(() -> {
-            ViewManager manager = (ViewManager) new AppBuilder().build().getCenter();
-            WatchlistView page = (WatchlistView) manager.getChildren().get(0);
+            ViewManager manager = (ViewManager)
+                    new AppBuilder().build().getCenter();
+
+            WatchlistView page =
+                    (WatchlistView) manager.getChildren().get(0);
+
             @SuppressWarnings("unchecked")
-            ListView<WatchlistView.CommodityRow> list = (ListView<WatchlistView.CommodityRow>) page.lookup(".commodity-list");
+            ListView<WatchlistView.CommodityRow> list =
+                    (ListView<WatchlistView.CommodityRow>)
+                            page.lookup(".commodity-list");
+
             assertEquals(7, list.getItems().size());
-            WatchlistView.CommodityRow wheat = list.getSelectionModel().getSelectedItem();
+
+            WatchlistView.CommodityRow wheat =
+                    list.getSelectionModel().getSelectedItem();
+
             assertEquals("ZW=F", wheat.ticker);
             assertEquals("544.50", wheat.price);
             assertEquals(1.2, wheat.changePercent, 0.0);
-            TextField search = (TextField) page.lookup(".search-bar");
+
+            TextField search =
+                    (TextField) page.lookup(".search-bar");
+
             search.setText("Corn");
             assertEquals(1, list.getItems().size());
+
             page.selectCommodity("ZC=F");
             search.clear();
-            assertEquals("ZC=F", list.getSelectionModel().getSelectedItem().ticker);
+
+            assertEquals("ZC=F",
+                    list.getSelectionModel().getSelectedItem().ticker);
+
             assertTrue(page.lookupAll(".label").stream()
-                    .anyMatch(n -> "428.25".equals(((Label) n).getText())));
-            Canvas chart = (Canvas) page.lookup(".chart-panel").lookup("Canvas");
-            assertTrue(containsColor(chart, Color.web("#50c600")));
-            assertTrue(containsColor(chart, Color.web("#ff1616")));
+                    .anyMatch(n ->
+                            "428.25".equals(((Label) n).getText())));
+
+            chartRef.set((Canvas)
+                    page.lookup(".chart-panel").lookup("Canvas"));
         });
+
+        // Wait outside the JavaFX Application Thread.
+        AtomicBoolean green = new AtomicBoolean();
+        AtomicBoolean red = new AtomicBoolean();
+
+        long deadline =
+                System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+
+        while (System.nanoTime() < deadline) {
+            onFx(() -> {
+                Canvas chart = chartRef.get();
+
+                green.set(containsColor(
+                        chart, Color.web("#50c600")));
+
+                red.set(containsColor(
+                        chart, Color.web("#ff1616")));
+            });
+
+            if (green.get() && red.get()) {
+                break;
+            }
+
+            Thread.sleep(50);
+        }
+
+        assertTrue("Expected rising candles", green.get());
+        assertTrue("Expected falling candles", red.get());
     }
 
     @Test
