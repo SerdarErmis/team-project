@@ -10,7 +10,51 @@ import java.util.List;
 
 import static org.junit.Assert.*;
 
+import entity.CommodityCatalog;
+import entity.CommodityDefinition;
+import java.util.ArrayList;
+
 public class CommodityQuoteRowMapperTest {
+    @Test
+    public void testAllEightCommodities() {
+        List<CommodityQuoteRowState> states =
+                new ArrayList<>();
+
+        for (CommodityDefinition definition :
+                CommodityCatalog.getAll()) {
+
+            states.add(new CommodityQuoteRowState(
+                    definition.getId(),
+                    "500.00",
+                    1.5,
+                    Instant.parse("2026-11-27T00:00:00Z"),
+                    List.of(490.0, 495.0, 500.0)
+            ));
+        }
+
+        List<WatchlistView.CommodityRow> rows =
+                CommodityQuoteRowMapper.toRows(states);
+
+        assertEquals(8, rows.size());
+
+        for (int i = 0; i < rows.size(); i++) {
+            CommodityDefinition definition =
+                    CommodityCatalog.getAll().get(i);
+
+            WatchlistView.CommodityRow row = rows.get(i);
+
+            assertEquals(definition.getName(), row.name);
+            assertEquals(definition.getId() + "=F", row.ticker);
+            assertEquals("500.00", row.price);
+            assertEquals(1.5, row.changePercent, 0.001);
+
+            assertArrayEquals(
+                    new double[]{490.0, 495.0, 500.0},
+                    row.trend,
+                    0.001
+            );
+        }
+    }
 
     @Test
     public void testWheatConversion() {
@@ -30,7 +74,7 @@ public class CommodityQuoteRowMapperTest {
 
         WatchlistView.CommodityRow row = rows.get(0);
 
-        assertEquals("Wheat", row.name);
+        assertEquals("Chicago Wheat", row.name);
         assertEquals("ZW=F", row.ticker);
         assertEquals("590.50", row.price);
         assertEquals(2.5, row.changePercent, 0.001);

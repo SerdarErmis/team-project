@@ -5,6 +5,9 @@ import interface_adapter.load_commodity_quotes.CommodityQuoteRowState;
 import java.util.ArrayList;
 import java.util.List;
 
+import entity.CommodityCatalog;
+import entity.CommodityDefinition;
+
 public final class CommodityQuoteRowMapper {
 
     private CommodityQuoteRowMapper() {
@@ -17,25 +20,16 @@ public final class CommodityQuoteRowMapper {
 
         for (CommodityQuoteRowState state : states) {
 
-            String name;
-            String displayTicker;
+            CommodityDefinition definition =
+                    CommodityCatalog.findById(state.getCommodityId())
+                            .orElse(null);
 
-            switch (state.getCommodityId()) {
-                case "ZW":
-                    name = "Wheat";
-                    displayTicker = "ZW=F";
-                    break;
-                case "ZC":
-                    name = "Corn";
-                    displayTicker = "ZC=F";
-                    break;
-                case "ZS":
-                    name = "Soybeans";
-                    displayTicker = "ZS=F";
-                    break;
-                default:
-                    continue;
+            if (definition == null) {
+                continue;
             }
+
+            String name = definition.getName();
+            String displayTicker = definition.getId() + "=F";
 
             double[] trend = state.getTrend().stream()
                     .mapToDouble(Double::doubleValue)

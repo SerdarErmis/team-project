@@ -116,7 +116,7 @@ public class WatchlistViewTest {
                         list.getSelectionModel().getSelectedItem();
 
                 loaded.set(
-                        list.getItems().size() == 3
+                        list.getItems().size() == 8
                                 && selected != null
                                 && "ZW=F".equals(selected.ticker)
                 );
@@ -137,7 +137,7 @@ public class WatchlistViewTest {
             ListView<WatchlistView.CommodityRow> list =
                     listRef.get();
 
-            assertEquals(3, list.getItems().size());
+            assertEquals(8, list.getItems().size());
 
             assertEquals("ZW=F", list.getItems().get(0).ticker);
             assertEquals("ZC=F", list.getItems().get(1).ticker);
@@ -158,7 +158,7 @@ public class WatchlistViewTest {
             page.selectCommodity("ZC=F");
             search.clear();
 
-            assertEquals(3, list.getItems().size());
+            assertEquals(8, list.getItems().size());
             assertEquals(
                     "ZC=F",
                     list.getSelectionModel().getSelectedItem().ticker

@@ -17,6 +17,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 
+import entity.CommodityCatalog;
+import java.util.Locale;
+
 public final class PriceHistoryRequestHandler implements AutoCloseable {
 
     private final CommodityMarketDataAccessInterface gateway;
@@ -125,23 +128,23 @@ public final class PriceHistoryRequestHandler implements AutoCloseable {
     }
 
     private static String normalizeTicker(String ticker) {
-        if (ticker == null) {
+        if (ticker == null || ticker.isBlank()) {
             return null;
         }
 
-        switch (ticker) {
-            case "ZW=F":
-            case "ZW":
-                return "ZW";
-            case "ZC=F":
-            case "ZC":
-                return "ZC";
-            case "ZS=F":
-            case "ZS":
-                return "ZS";
-            default:
-                return null;
+        String normalized = ticker.strip()
+                .toUpperCase(Locale.ROOT);
+
+        // Convert AgriBerg display tickers to internal IDs.
+        if (normalized.endsWith("=F")) {
+            normalized = normalized.substring(
+                    0, normalized.length() - 2
+            );
         }
+
+        return CommodityCatalog.findById(normalized)
+                .map(definition -> definition.getId())
+                .orElse(null);
     }
 
     @Override

@@ -6,6 +6,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
+import entity.CommodityCatalog;
+import entity.CommodityDefinition;
+import java.util.Map;
 
 public final class DemoCommodityMarketData {
 
@@ -23,9 +26,25 @@ public final class DemoCommodityMarketData {
         Instant today = clock.instant()
                 .truncatedTo(ChronoUnit.DAYS);
 
-        addSeries(dao, "ZW", 500, today);
-        addSeries(dao, "ZC", 420, today);
-        addSeries(dao, "ZS", 1000, today);
+        Map<String, Double> demoBasePrices = Map.of(
+                "ZW", 500.0,
+                "ZC", 420.0,
+                "ZS", 1000.0,
+                "ZO", 340.0,
+                "ZR", 13.0,
+                "KE", 580.0,
+                "ZM", 310.0,
+                "ZL", 45.0
+        );
+
+        for (CommodityDefinition commodity : CommodityCatalog.getAll()) {
+            addSeries(
+                    dao,
+                    commodity.getId(),
+                    demoBasePrices.get(commodity.getId()),
+                    today
+            );
+        }
 
         return dao;
     }

@@ -35,6 +35,10 @@ import data_access.DatabentoCommodityMarketDataAccessObject;
 import data_access.DatabentoHttpClient;
 import data_access.DatabentoPriceParser;
 
+import entity.CommodityCatalog;
+import entity.CommodityDefinition;
+import java.util.stream.Collectors;
+
 public class AppBuilder {
     private String ticker = "ZW=F";
     private String period = "1m";
@@ -130,7 +134,12 @@ public class AppBuilder {
 
         watchlist.setListPlaceholder("Loading commodity prices...");
 
-        quotesHandler.load(List.of("ZW", "ZC", "ZS"));
+        List<String> commodityIds = CommodityCatalog.getAll()
+                .stream()
+                .map(CommodityDefinition::getId)
+                .collect(Collectors.toList());
+
+        quotesHandler.load(commodityIds);
 
         return new MainLayoutView(manager);
     }
