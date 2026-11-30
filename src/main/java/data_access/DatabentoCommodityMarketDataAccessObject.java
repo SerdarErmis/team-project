@@ -8,15 +8,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import entity.CommodityCatalog;
 
 public class DatabentoCommodityMarketDataAccessObject
         implements CommodityMarketDataAccessInterface {
-
-    private static final Map<String, String> SYMBOLS = Map.of(
-            "ZW", "ZW.v.0",
-            "ZC", "ZC.v.0",
-            "ZS", "ZS.v.0"
-    );
 
     private final DatabentoHttpClient httpClient;
     private final DatabentoPriceParser parser;
@@ -43,12 +38,11 @@ public class DatabentoCommodityMarketDataAccessObject
             throw new IllegalArgumentException("Invalid date range");
         }
 
-        String symbol = SYMBOLS.get(commodityId);
-
-        if (symbol == null) {
-            throw new IllegalArgumentException(
-                    "Unsupported commodity: " + commodityId);
-        }
+        String symbol = CommodityCatalog.findById(commodityId)
+                .map(definition -> definition.getId() + ".v.0")
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Unsupported commodity: " + commodityId
+                ));
 
         Map<String, String> parameters = Map.of(
                 "dataset", "GLBX.MDP3",
