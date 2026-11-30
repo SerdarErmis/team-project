@@ -14,6 +14,7 @@ public class PriceHistoryViewModel {
     private String commodityId = "";
     private List<PriceBar> priceBars = List.of();
     private String errorMessage = "";
+    private boolean loading = false;
 
     public String getCommodityId() {
         return commodityId;
@@ -34,6 +35,7 @@ public class PriceHistoryViewModel {
         this.commodityId = commodityId;
         this.priceBars = List.copyOf(priceBars);
         this.errorMessage = "";
+        this.loading = false;
 
         support.firePropertyChange(
                 "state", null, new Object());
@@ -43,6 +45,7 @@ public class PriceHistoryViewModel {
         this.commodityId = "";
         this.priceBars = List.of();
         this.errorMessage = errorMessage;
+        this.loading = false;
 
         support.firePropertyChange(
                 "state", null, new Object());
@@ -51,5 +54,18 @@ public class PriceHistoryViewModel {
     public void addPropertyChangeListener(
             PropertyChangeListener listener) {
         support.addPropertyChangeListener(listener);
+    }
+
+    public boolean isLoading() {
+        return loading;
+    }
+
+    public void setLoading(String commodityId) {
+        this.commodityId = commodityId;
+        this.priceBars = List.of();
+        this.errorMessage = "";
+        this.loading = true;
+
+        support.firePropertyChange("state", null, new Object());
     }
 }

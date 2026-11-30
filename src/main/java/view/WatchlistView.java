@@ -55,9 +55,12 @@ public class WatchlistView extends BorderPane implements PropertyChangeListener 
     }
 
     private final ListView<CommodityRow> commodityList = new ListView<>();
+    private final Label listPlaceholder =
+            new Label("No matching commodities");
     private final PriceHistoryPane history = new PriceHistoryPane();
     private Consumer<String> searchHandler = query -> {};
     private Consumer<String> selectionHandler = ticker -> {};
+    private boolean updatingCommodityRows = false;
 
     public WatchlistView() {
         this(ticker -> {});
@@ -76,8 +79,9 @@ public class WatchlistView extends BorderPane implements PropertyChangeListener 
         setCenter(content);
 
         commodityList.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> {
-            if (selected != null) {
+            if (selected != null && !updatingCommodityRows) {
                 history.setHeading(selected.name + " / " + selected.ticker);
+                history.showQuote(selected.price);
                 selectionHandler.accept(selected.ticker);
                 requestDetails.accept(selected.ticker);
             }
@@ -88,7 +92,7 @@ public class WatchlistView extends BorderPane implements PropertyChangeListener 
         commodityList.setCellFactory(list -> new CommodityListCell());
         commodityList.setFixedCellSize(44);
         commodityList.getStyleClass().add("commodity-list");
-        commodityList.setPlaceholder(new Label("No matching commodities"));
+        commodityList.setPlaceholder(listPlaceholder);
         VBox sidebar = new VBox(8, createSearchBox(), commodityList);
         sidebar.setMinWidth(320);
         sidebar.setPrefWidth(485);
@@ -132,7 +136,38 @@ public class WatchlistView extends BorderPane implements PropertyChangeListener 
     }
 
     public void setCommodities(List<CommodityRow> rows) {
-        commodityList.getItems().setAll(rows);
+        CommodityRow selected =
+                commodityList.getSelectionModel().getSelectedItem();
+
+        String selectedTicker =
+                selected == null ? null : selected.ticker;
+
+        updatingCommodityRows = true;
+
+        try {
+            commodityList.getItems().setAll(rows);
+
+            if (selectedTicker != null) {
+                for (CommodityRow row : rows) {
+                    if (row.ticker.equals(selectedTicker)) {
+                        commodityList.getSelectionModel().select(row);
+                        break;
+                    }
+                }
+            }
+        } finally {
+            updatingCommodityRows = false;
+        }
+
+        CommodityRow current =
+                commodityList.getSelectionModel().getSelectedItem();
+
+        history.showQuote(current == null ? "" : current.price);
+
+    }
+
+    public void setListPlaceholder(String message) {
+        listPlaceholder.setText(message);
     }
 
     public void selectCommodity(String ticker) {
@@ -146,6 +181,10 @@ public class WatchlistView extends BorderPane implements PropertyChangeListener 
 
     public void setPriceHistory(List<Candle> candles) {
         history.setCandles(candles);
+    }
+
+    public void setPriceHistoryMessage(String message) {
+        history.setEmptyMessage(message);
     }
 
     public void setChartVisible(boolean visible) {

@@ -44,6 +44,8 @@ public final class PriceHistoryRequestHandler implements AutoCloseable {
     public void request(String displayTicker, String range) {
         long requestId = latestRequest.incrementAndGet();
 
+        sharedViewModel.setLoading(displayTicker);
+
         String commodityId = normalizeTicker(displayTicker);
 
         if (commodityId == null) {

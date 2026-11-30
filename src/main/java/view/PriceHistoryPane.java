@@ -27,6 +27,7 @@ final class PriceHistoryPane extends VBox {
     private final StackPane plot = new StackPane(canvas);
     private List<Candle> candles = List.of();
     private Consumer<String> rangeHandler = range -> {};
+    private String emptyMessage = "Select a commodity";
 
     PriceHistoryPane() {
         super(10);
@@ -62,6 +63,14 @@ final class PriceHistoryPane extends VBox {
         heading.setText(text);
     }
 
+    void showQuote(String formattedPrice) {
+        if (formattedPrice == null || formattedPrice.isBlank()) {
+            detail.setText("");
+        } else {
+            detail.setText("Last available close: " + formattedPrice);
+        }
+    }
+
     void showDetails(WatchlistState state) {
         if (!state.errorMessage.isEmpty()) {
             detail.setText(state.errorMessage);
@@ -75,6 +84,10 @@ final class PriceHistoryPane extends VBox {
         redraw();
     }
 
+    void setEmptyMessage(String message) {
+        emptyMessage = message;
+    }
+
     private void redraw() {
         double width = Math.max(100, plot.getWidth());
         double height = Math.max(100, plot.getHeight());
@@ -85,7 +98,7 @@ final class PriceHistoryPane extends VBox {
         g.fillRect(0, 0, width, height);
         if (candles.isEmpty()) {
             g.setFill(Color.GRAY);
-            g.fillText("Select a commodity", 25, 40);
+            g.fillText(emptyMessage, 25, 40);
             return;
         }
 
@@ -132,4 +145,5 @@ final class PriceHistoryPane extends VBox {
                     bodyWidth, Math.max(2, Math.abs(closeY - openY)));
         }
     }
+
 }

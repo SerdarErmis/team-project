@@ -24,11 +24,19 @@ public class PriceHistoryViewBinder {
             // Capture the state when the notification arrives.
             List<entity.PriceBar> bars = viewModel.getPriceBars();
             String error = viewModel.getErrorMessage();
+            boolean loading = viewModel.isLoading();
 
             Runnable updateChart = () -> {
-                if (!error.isEmpty()) {
+                if (loading) {
+                    watchlistView.setPriceHistoryMessage("Loading prices...");
                     watchlistView.setPriceHistory(List.of());
+
+                } else if (!error.isEmpty()) {
+                    watchlistView.setPriceHistoryMessage(error);
+                    watchlistView.setPriceHistory(List.of());
+
                 } else {
+                    watchlistView.setPriceHistoryMessage("Select a commodity");
                     watchlistView.setPriceHistory(
                             PriceHistoryCandleMapper.toCandles(bars)
                     );

@@ -31,6 +31,9 @@ import use_case.watchlist.WatchlistCommodityDataAccessInterface;
 import java.util.Optional;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import javafx.scene.Scene;
+import java.util.concurrent.atomic.AtomicInteger;
+
 
 public class WatchlistViewTest {
     @BeforeClass
@@ -61,10 +64,16 @@ public class WatchlistViewTest {
         });
     }
 
+
     @Test
     public void previewUsesLocalQuotesAndCandles() throws Exception {
+        AtomicReference<WatchlistView> pageRef = new AtomicReference<>();
+        AtomicReference<ListView<WatchlistView.CommodityRow>> listRef =
+                new AtomicReference<>();
+        AtomicReference<TextField> searchRef = new AtomicReference<>();
         AtomicReference<Canvas> chartRef = new AtomicReference<>();
 
+        // First verify the initial loading state.
         onFx(() -> {
             ViewManager manager = (ViewManager)
                     new AppBuilder().build().getCenter();
@@ -77,41 +86,100 @@ public class WatchlistViewTest {
                     (ListView<WatchlistView.CommodityRow>)
                             page.lookup(".commodity-list");
 
-            assertEquals(7, list.getItems().size());
-
-            WatchlistView.CommodityRow wheat =
-                    list.getSelectionModel().getSelectedItem();
-
-            assertEquals("ZW=F", wheat.ticker);
-            assertEquals("544.50", wheat.price);
-            assertEquals(1.2, wheat.changePercent, 0.0);
-
             TextField search =
                     (TextField) page.lookup(".search-bar");
 
-            search.setText("Corn");
-            assertEquals(1, list.getItems().size());
+            assertTrue(list.getItems().isEmpty());
+            assertEquals(
+                    "Loading commodity prices...",
+                    ((Label) list.getPlaceholder()).getText()
+            );
 
-            page.selectCommodity("ZC=F");
-            search.clear();
-
-            assertEquals("ZC=F",
-                    list.getSelectionModel().getSelectedItem().ticker);
-
-            assertTrue(page.lookupAll(".label").stream()
-                    .anyMatch(n ->
-                            "428.25".equals(((Label) n).getText())));
-
+            pageRef.set(page);
+            listRef.set(list);
+            searchRef.set(search);
             chartRef.set((Canvas)
                     page.lookup(".chart-panel").lookup("Canvas"));
         });
 
-        // Wait outside the JavaFX Application Thread.
-        AtomicBoolean green = new AtomicBoolean();
-        AtomicBoolean red = new AtomicBoolean();
-
+        // Wait for the asynchronous quote request.
+        AtomicBoolean loaded = new AtomicBoolean(false);
         long deadline =
-                System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+                System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+
+        while (System.nanoTime() < deadline) {
+            onFx(() -> {
+                ListView<WatchlistView.CommodityRow> list =
+                        listRef.get();
+
+                WatchlistView.CommodityRow selected =
+                        list.getSelectionModel().getSelectedItem();
+
+                loaded.set(
+                        list.getItems().size() == 3
+                                && selected != null
+                                && "ZW=F".equals(selected.ticker)
+                );
+            });
+
+            if (loaded.get()) {
+                break;
+            }
+
+            Thread.sleep(50);
+        }
+
+        assertTrue("Commodity quotes did not load", loaded.get());
+
+        // Verify the loaded rows, search, and selection.
+        onFx(() -> {
+            WatchlistView page = pageRef.get();
+            ListView<WatchlistView.CommodityRow> list =
+                    listRef.get();
+
+            assertEquals(3, list.getItems().size());
+
+            assertEquals("ZW=F", list.getItems().get(0).ticker);
+            assertEquals("ZC=F", list.getItems().get(1).ticker);
+            assertEquals("ZS=F", list.getItems().get(2).ticker);
+
+            for (WatchlistView.CommodityRow row : list.getItems()) {
+                assertTrue(Double.parseDouble(row.price) > 0);
+                assertTrue(row.trend.length >= 2);
+            }
+
+            TextField search = searchRef.get();
+
+            search.setText("Corn");
+
+            assertEquals(1, list.getItems().size());
+            assertEquals("ZC=F", list.getItems().get(0).ticker);
+
+            page.selectCommodity("ZC=F");
+            search.clear();
+
+            assertEquals(3, list.getItems().size());
+            assertEquals(
+                    "ZC=F",
+                    list.getSelectionModel().getSelectedItem().ticker
+            );
+
+            String selectedPrice =
+                    list.getSelectionModel().getSelectedItem().price;
+
+            assertTrue(page.lookupAll(".label").stream()
+                    .filter(Label.class::isInstance)
+                    .map(Label.class::cast)
+                    .anyMatch(label ->
+                            ("Last available close: " + selectedPrice)
+                                    .equals(label.getText())));
+        });
+
+        // Wait for the selected commodity's chart to render.
+        AtomicBoolean green = new AtomicBoolean(false);
+        AtomicBoolean red = new AtomicBoolean(false);
+
+        deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
 
         while (System.nanoTime() < deadline) {
             onFx(() -> {
@@ -244,5 +312,51 @@ public class WatchlistViewTest {
         model.removePropertyChangeListener(listener);
         interactor.execute(new WatchlistInputData("ZW=F"));
         assertEquals(3, events.size());
+    }
+
+    @Test
+    public void quoteRefreshPreservesSelectionAndUpdatesPrice()
+            throws Exception {
+
+        onFx(() -> {
+            WatchlistView view = new WatchlistView();
+            new Scene(view, 1000, 600);
+
+            AtomicInteger selections = new AtomicInteger();
+
+            view.setOnCommoditySelected(
+                    ticker -> selections.incrementAndGet()
+            );
+
+            view.setCommodities(List.of(
+                    new WatchlistView.CommodityRow(
+                            "Wheat", "ZW=F", "500.00",
+                            0.0, new double[]{500, 501}
+                    )
+            ));
+
+            view.selectCommodity("ZW=F");
+
+            assertEquals(1, selections.get());
+
+            // Simulate an updated market quote.
+            view.setCommodities(List.of(
+                    new WatchlistView.CommodityRow(
+                            "Wheat", "ZW=F", "525.35",
+                            1.0, new double[]{500, 525.35}
+                    )
+            ));
+
+            // Refresh must not trigger another selection.
+            assertEquals(1, selections.get());
+
+            // The chart's detail label must show the new price.
+            assertTrue(view.lookupAll(".label").stream()
+                    .filter(Label.class::isInstance)
+                    .map(Label.class::cast)
+                    .anyMatch(label ->
+                            "Last available close: 525.35"
+                                    .equals(label.getText())));
+        });
     }
 }
