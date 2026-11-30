@@ -59,6 +59,64 @@ public class DatabentoCommodityMarketDataAccessObjectTest {
                 fakeClient.requestedParameters.get("encoding"));
     }
 
+    @Test
+    public void testAllSupportedCommoditySymbols() {
+        Map<String, String> expectedSymbols = Map.of(
+                "ZW", "ZW.v.0",
+                "ZC", "ZC.v.0",
+                "ZS", "ZS.v.0",
+                "ZO", "ZO.v.0",
+                "ZR", "ZR.v.0",
+                "KE", "KE.v.0",
+                "ZM", "ZM.v.0",
+                "ZL", "ZL.v.0"
+        );
+
+        FakeHttpClient fakeClient = new FakeHttpClient();
+
+        DatabentoCommodityMarketDataAccessObject dao =
+                new DatabentoCommodityMarketDataAccessObject(
+                        fakeClient,
+                        new DatabentoPriceParser()
+                );
+
+        Instant start = Instant.parse("2026-11-01T00:00:00Z");
+        Instant end = Instant.parse("2026-11-20T00:00:00Z");
+
+        for (Map.Entry<String, String> entry :
+                expectedSymbols.entrySet()) {
+
+            String commodityId = entry.getKey();
+            String expectedSymbol = entry.getValue();
+
+            List<PriceBar> bars =
+                    dao.getPriceHistory(commodityId, start, end);
+
+            assertEquals(
+                    "Incorrect Databento symbol for " + commodityId,
+                    expectedSymbol,
+                    fakeClient.requestedParameters.get("symbols")
+            );
+
+            assertEquals(
+                    "GLBX.MDP3",
+                    fakeClient.requestedParameters.get("dataset")
+            );
+
+            assertEquals(
+                    "continuous",
+                    fakeClient.requestedParameters.get("stype_in")
+            );
+
+            assertEquals(
+                    "ohlcv-1d",
+                    fakeClient.requestedParameters.get("schema")
+            );
+
+            assertEquals(2, bars.size());
+        }
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void testUnknownCommodity() {
         DatabentoCommodityMarketDataAccessObject dao =
