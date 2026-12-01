@@ -12,7 +12,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import view.WatchlistView.Candle;
+import view.PricesView.Candle;
 
 import java.util.List;
 import java.util.Locale;

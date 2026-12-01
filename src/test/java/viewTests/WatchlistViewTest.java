@@ -3,9 +3,13 @@ package viewTests;
 import app.AppBuilder;
 import entity.Commodity;
 import interface_adapter.watchlist.*;
+import interface_adapter.load_commodity_quotes.CommodityQuoteRowState;
+import interface_adapter.load_commodity_quotes.LoadCommodityQuotesViewModel;
 import javafx.application.Platform;
+import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -14,14 +18,21 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 import org.junit.BeforeClass;
+import org.junit.AfterClass;
 import org.junit.Test;
 import use_case.watchlist.*;
 import view.*;
-import view.WatchlistView.Candle;
+import view.PricesView.Candle;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.time.Instant;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.prefs.BackingStoreException;
+import java.util.prefs.Preferences;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -36,9 +47,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 
 public class WatchlistViewTest {
+    private static Preferences testPreferences;
+
     @BeforeClass
     public static void startToolkit() {
+        testPreferences = Preferences.userRoot().node("agriberg-watchlist-test-" + UUID.randomUUID());
         Platform.startup(() -> Platform.setImplicitExit(false));
+    }
+
+    @AfterClass
+    public static void removeTestPreferences() throws BackingStoreException {
+        testPreferences.removeNode();
     }
 
     private static void onFx(Runnable action) throws Exception {
@@ -47,13 +66,94 @@ public class WatchlistViewTest {
         task.get(10, TimeUnit.SECONDS);
     }
 
+    private static Node openTab(MainLayoutView layout, String title) {
+        ToggleButton tab = layout.lookupAll(".nav-tab").stream().map(ToggleButton.class::cast)
+                .filter(button -> title.equals(button.getText())).findFirst().orElseThrow();
+        tab.fire();
+        return ((ViewManager) layout.getCenter()).getChildren().get(0);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ListView<CommodityRow> commodityList(Node page) {
+        return (ListView<CommodityRow>) page.lookup(".commodity-list");
+    }
+
+    @Test
+    public void addFromPricesThenReopenAndRemoveFromWatchlist() throws Exception {
+        Preferences preferences = testPreferences.node("membership");
+        AtomicReference<MainLayoutView> window = new AtomicReference<>();
+        CountDownLatch quotesReady = new CountDownLatch(1);
+        onFx(() -> {
+            MainLayoutView layout = new AppBuilder(preferences).build();
+            window.set(layout);
+            assertTrue(commodityList(openTab(layout, "Watchlist")).getItems().isEmpty());
+            Button add = (Button) openTab(layout, "Prices").lookup("#add-to-watchlist");
+            assertTrue(add.isDisabled());
+            add.disabledProperty().addListener((obs, old, disabled) -> {
+                if (!disabled) {
+                    quotesReady.countDown();
+                }
+            });
+        });
+        assertTrue("Expected initial commodity selection", quotesReady.await(10, TimeUnit.SECONDS));
+
+        onFx(() -> {
+            MainLayoutView layout = window.get();
+            PricesView prices = (PricesView) openTab(layout, "Prices");
+            TextField search = (TextField) prices.lookup(".search-bar");
+            Button add = (Button) prices.lookup("#add-to-watchlist");
+            search.setText("Corn");
+            assertTrue(add.isDisabled());
+            prices.selectCommodity("ZC=F");
+            CommodityRow corn = commodityList(prices).getSelectionModel().getSelectedItem();
+            add.fire();
+            assertTrue(add.isDisabled());
+            assertEquals("In Watchlist", add.getText());
+            add.fire();
+            search.setText("Oats");
+
+            ListView<CommodityRow> saved = commodityList(openTab(layout, "Watchlist"));
+            assertEquals(1, saved.getItems().size());
+            assertEquals(corn.ticker, saved.getItems().get(0).ticker);
+            assertEquals(corn.price, saved.getItems().get(0).price);
+            assertArrayEquals(corn.trend, saved.getItems().get(0).trend, 0);
+
+            MainLayoutView reopened = new AppBuilder(preferences).build();
+            Node page = openTab(reopened, "Watchlist");
+            saved = commodityList(page);
+            assertEquals("ZC=F", saved.getItems().get(0).ticker);
+            saved.getSelectionModel().selectFirst();
+            ((Button) page.lookup("#remove-from-watchlist")).fire();
+            assertTrue(saved.getItems().isEmpty());
+            assertTrue(commodityList(openTab(new AppBuilder(preferences).build(), "Watchlist")).getItems().isEmpty());
+        });
+    }
+
+    @Test
+    public void savedTickerSurvivesMissingQuotesAndGetsNewPrices() throws Exception {
+        onFx(() -> {
+            LoadCommodityQuotesViewModel model = new LoadCommodityQuotesViewModel();
+            WatchlistView saved = new WatchlistView();
+            CommodityQuotesViewBinder binder = new CommodityQuotesViewBinder(model, new PricesView(), saved);
+            binder.setSavedTickers(Set.of("ZC=F"));
+            ListView<CommodityRow> list = commodityList(saved);
+            assertEquals("Loading...", list.getItems().get(0).price);
+            model.setError("No prices available");
+            assertEquals("Unavailable", list.getItems().get(0).price);
+            model.setRows(List.of(new CommodityQuoteRowState("ZC", "425.50", 1.3, Instant.EPOCH,
+                    List.of(420.0, 425.5))), List.of());
+            assertEquals("425.50", list.getItems().get(0).price);
+            assertEquals(1.3, list.getItems().get(0).changePercent, 0);
+        });
+    }
+
     @Test
     public void navigationDisplaysRegisteredPages() throws Exception {
         onFx(() -> {
-            MainLayoutView layout = new AppBuilder().build();
+            MainLayoutView layout = new AppBuilder(testPreferences).build();
             ViewManager manager = (ViewManager) layout.getCenter();
-            assertTrue(manager.getChildren().get(0) instanceof WatchlistView);
-            assertEquals(4, layout.lookupAll(".nav-tab").size());
+            assertTrue(manager.getChildren().get(0) instanceof PricesView);
+            assertEquals(5, layout.lookupAll(".nav-tab").size());
             for (var node : layout.lookupAll(".nav-tab")) {
                 ToggleButton tab = (ToggleButton) node;
                 tab.fire();
@@ -67,8 +167,8 @@ public class WatchlistViewTest {
 
     @Test
     public void previewUsesLocalQuotesAndCandles() throws Exception {
-        AtomicReference<WatchlistView> pageRef = new AtomicReference<>();
-        AtomicReference<ListView<WatchlistView.CommodityRow>> listRef =
+        AtomicReference<PricesView> pageRef = new AtomicReference<>();
+        AtomicReference<ListView<CommodityRow>> listRef =
                 new AtomicReference<>();
         AtomicReference<TextField> searchRef = new AtomicReference<>();
         AtomicReference<Canvas> chartRef = new AtomicReference<>();
@@ -76,14 +176,14 @@ public class WatchlistViewTest {
         // First verify the initial loading state.
         onFx(() -> {
             ViewManager manager = (ViewManager)
-                    new AppBuilder().build().getCenter();
+                    new AppBuilder(testPreferences).build().getCenter();
 
-            WatchlistView page =
-                    (WatchlistView) manager.getChildren().get(0);
+            PricesView page =
+                    (PricesView) manager.getChildren().get(0);
 
             @SuppressWarnings("unchecked")
-            ListView<WatchlistView.CommodityRow> list =
-                    (ListView<WatchlistView.CommodityRow>)
+            ListView<CommodityRow> list =
+                    (ListView<CommodityRow>)
                             page.lookup(".commodity-list");
 
             TextField search =
@@ -109,10 +209,10 @@ public class WatchlistViewTest {
 
         while (System.nanoTime() < deadline) {
             onFx(() -> {
-                ListView<WatchlistView.CommodityRow> list =
+                ListView<CommodityRow> list =
                         listRef.get();
 
-                WatchlistView.CommodityRow selected =
+                CommodityRow selected =
                         list.getSelectionModel().getSelectedItem();
 
                 loaded.set(
@@ -133,8 +233,8 @@ public class WatchlistViewTest {
 
         // Verify the loaded rows, search, and selection.
         onFx(() -> {
-            WatchlistView page = pageRef.get();
-            ListView<WatchlistView.CommodityRow> list =
+            PricesView page = pageRef.get();
+            ListView<CommodityRow> list =
                     listRef.get();
 
             assertEquals(8, list.getItems().size());
@@ -143,7 +243,7 @@ public class WatchlistViewTest {
             assertEquals("ZC=F", list.getItems().get(1).ticker);
             assertEquals("ZS=F", list.getItems().get(2).ticker);
 
-            for (WatchlistView.CommodityRow row : list.getItems()) {
+            for (CommodityRow row : list.getItems()) {
                 assertTrue(Double.parseDouble(row.price) > 0);
                 assertTrue(row.trend.length >= 2);
             }
@@ -206,14 +306,14 @@ public class WatchlistViewTest {
     @Test
     public void selectionDispatchesTickerAndRendersBackgroundState() throws Exception {
         WatchlistViewModel model = new WatchlistViewModel();
-        AtomicReference<WatchlistView> page = new AtomicReference<>();
+        AtomicReference<PricesView> page = new AtomicReference<>();
         onFx(() -> {
             List<String> calls = new ArrayList<>();
-            WatchlistView view = new WatchlistView(model,
+            PricesView view = new PricesView(model,
                     new WatchlistController(input -> calls.add("details " + input.getTicker())));
             view.setOnCommoditySelected(ticker -> calls.add("selected " + ticker));
             page.set(view);
-            view.setCommodities(List.of(new WatchlistView.CommodityRow("Corn", "ZC=F", "", 0, new double[0])));
+            view.setCommodities(List.of(new CommodityRow("Corn", "ZC=F", "", 0, new double[0])));
             view.selectCommodity("ZC=F");
             assertEquals(List.of("selected ZC=F", "details ZC=F"), calls);
         });
@@ -226,7 +326,7 @@ public class WatchlistViewTest {
     @Test
     public void chartRespondsToRangeAndSearchCallbacks() throws Exception {
         onFx(() -> {
-            WatchlistView page = new WatchlistView();
+            PricesView page = new PricesView();
             var panel = page.lookup(".chart-panel");
             page.setOnSearch(query -> page.setChartVisible(query.isEmpty()));
             TextField search = (TextField) page.lookup(".search-bar");
@@ -253,13 +353,13 @@ public class WatchlistViewTest {
     @Test
     public void reusedCellClearsOldTrendForUnavailableQuote() throws Exception {
         onFx(() -> {
-            WatchlistView page = new WatchlistView();
+            PricesView page = new PricesView();
             page.setCommodities(List.of(
-                    new WatchlistView.CommodityRow("Wheat", "ZW=F", "500", 1, new double[]{2, 4, 3}),
-                    new WatchlistView.CommodityRow("Corn", "ZC=F", "Unavailable", Double.NaN, new double[0])));
+                    new CommodityRow("Wheat", "ZW=F", "500", 1, new double[]{2, 4, 3}),
+                    new CommodityRow("Corn", "ZC=F", "Unavailable", Double.NaN, new double[0])));
             @SuppressWarnings("unchecked")
-            ListView<WatchlistView.CommodityRow> list = (ListView<WatchlistView.CommodityRow>) page.lookup(".commodity-list");
-            ListCell<WatchlistView.CommodityRow> cell = list.getCellFactory().call(list);
+            ListView<CommodityRow> list = (ListView<CommodityRow>) page.lookup(".commodity-list");
+            ListCell<CommodityRow> cell = list.getCellFactory().call(list);
             cell.updateListView(list);
             cell.updateIndex(0);
             Canvas sparkline = (Canvas) cell.getGraphic().lookup("Canvas");
@@ -319,7 +419,7 @@ public class WatchlistViewTest {
             throws Exception {
 
         onFx(() -> {
-            WatchlistView view = new WatchlistView();
+            PricesView view = new PricesView();
             new Scene(view, 1000, 600);
 
             AtomicInteger selections = new AtomicInteger();
@@ -329,7 +429,7 @@ public class WatchlistViewTest {
             );
 
             view.setCommodities(List.of(
-                    new WatchlistView.CommodityRow(
+                    new CommodityRow(
                             "Wheat", "ZW=F", "500.00",
                             0.0, new double[]{500, 501}
                     )
@@ -341,7 +441,7 @@ public class WatchlistViewTest {
 
             // Simulate an updated market quote.
             view.setCommodities(List.of(
-                    new WatchlistView.CommodityRow(
+                    new CommodityRow(
                             "Wheat", "ZW=F", "525.35",
                             1.0, new double[]{500, 525.35}
                     )

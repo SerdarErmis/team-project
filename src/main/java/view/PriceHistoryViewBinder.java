@@ -10,10 +10,10 @@ public class PriceHistoryViewBinder {
 
     public PriceHistoryViewBinder(
             PriceHistoryViewModel viewModel,
-            WatchlistView watchlistView) {
+            PricesView pricesView) {
 
         Objects.requireNonNull(viewModel);
-        Objects.requireNonNull(watchlistView);
+        Objects.requireNonNull(pricesView);
 
         viewModel.addPropertyChangeListener(event -> {
 
@@ -28,16 +28,16 @@ public class PriceHistoryViewBinder {
 
             Runnable updateChart = () -> {
                 if (loading) {
-                    watchlistView.setPriceHistoryMessage("Loading prices...");
-                    watchlistView.setPriceHistory(List.of());
+                    pricesView.setPriceHistoryMessage("Loading prices...");
+                    pricesView.setPriceHistory(List.of());
 
                 } else if (!error.isEmpty()) {
-                    watchlistView.setPriceHistoryMessage(error);
-                    watchlistView.setPriceHistory(List.of());
+                    pricesView.setPriceHistoryMessage(error);
+                    pricesView.setPriceHistory(List.of());
 
                 } else {
-                    watchlistView.setPriceHistoryMessage("Select a commodity");
-                    watchlistView.setPriceHistory(
+                    pricesView.setPriceHistoryMessage("Select a commodity");
+                    pricesView.setPriceHistory(
                             PriceHistoryCandleMapper.toCandles(bars)
                     );
                 }

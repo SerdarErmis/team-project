@@ -10,15 +10,15 @@ public final class PriceHistoryCandleMapper {
     private PriceHistoryCandleMapper() {
     }
 
-    public static List<WatchlistView.Candle> toCandles(
+    public static List<PricesView.Candle> toCandles(
             List<PriceBar> priceBars) {
 
         Objects.requireNonNull(priceBars);
 
-        List<WatchlistView.Candle> candles = new ArrayList<>();
+        List<PricesView.Candle> candles = new ArrayList<>();
 
         for (PriceBar bar : priceBars) {
-            candles.add(new WatchlistView.Candle(
+            candles.add(new PricesView.Candle(
                     bar.getOpen(),
                     bar.getHigh(),
                     bar.getLow(),

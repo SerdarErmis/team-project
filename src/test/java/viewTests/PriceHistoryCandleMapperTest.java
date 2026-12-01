@@ -3,7 +3,7 @@ package viewTests;
 import entity.PriceBar;
 import org.junit.Test;
 import view.PriceHistoryCandleMapper;
-import view.WatchlistView;
+import view.PricesView;
 
 import java.time.Instant;
 import java.util.List;
@@ -19,14 +19,14 @@ public class PriceHistoryCandleMapperTest {
                 500, 520, 490, 510, 1000
         );
 
-        List<WatchlistView.Candle> candles =
+        List<PricesView.Candle> candles =
                 PriceHistoryCandleMapper.toCandles(
                         List.of(bar)
                 );
 
         assertEquals(1, candles.size());
 
-        WatchlistView.Candle candle = candles.get(0);
+        PricesView.Candle candle = candles.get(0);
 
         assertEquals(500, candle.open, 0.001);
         assertEquals(520, candle.high, 0.001);

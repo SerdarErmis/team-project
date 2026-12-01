@@ -35,15 +35,14 @@ Bloomberg-inspired desktop app allowing users to explore agricultural commodity 
 ### Search and View Commodity Watchlist
 Primary Actor: User<br>
 Precondition: Commodity price data is available in the system.<br>
-Trigger: The user opens the watchlist tab or enters a commodity name into the search bar.<br>
+Trigger: The user opens Prices to save a commodity or opens Watchlist to monitor saved commodities.<br>
 Main Success Scenario:
-1. System displays a list of commodities with their current prices, price changes, and small price trend charts.
-2. User enters a commodity name into the search bar.
-3. System filters the list to show matching commodities.
-4. User selects a commodity from the list.
-5. System displays more detailed price information and historical charts for the selected commodity.
+1. In **Prices**, the user searches by commodity name or ticker and selects a result to see its price history.
+2. The user clicks **Add to Watchlist**. The button changes to **In Watchlist**.
+3. In **Watchlist**, the user sees each saved commodity's latest available close, percentage change, and price trend.
+4. The user can filter their saved commodities or select one and click **Remove from Watchlist**.
 
-Success Outcome: The user can search for commodities, monitor their price movements, and access detailed information about a selected commodity.
+Success Outcome: Saved commodities are available the next time the same local user opens Agriberg.
 
 ### View and Compare Commodity Prices
 Primary Actor: User<br>
@@ -119,7 +118,17 @@ Success Outcome: The user can view weather conditions and trends for the selecte
 ### Sequence Diagrams
 ---
 ## How to Run
-[Instructions for running the program.]
+Run `app.Main` (or `app.WatchlistLauncher`). Databento is the default price source.
+Set `DATABENTO_API_KEY` in your run configuration's environment variables before
+starting the app. Keep your key out of source code and version control.
+
+The Prices and Watchlist tabs use Databento historical daily candles and the
+latest close returned by those requests; they do not stream real-time quotes.
+A missing key or API failure does not silently substitute sample prices.
+
+For an explicit offline demo, set `AGRIBERG_DATA_SOURCE=demo`. Remove that
+override, or set it to `databento`, to use the API again. Run UI tests with
+`AGRIBERG_DATA_SOURCE=demo` so they do not make paid API requests.
 ---
 ## Notes
 [Any additional project information.]

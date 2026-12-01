@@ -13,10 +13,10 @@ public final class CommodityQuoteRowMapper {
     private CommodityQuoteRowMapper() {
     }
 
-    public static List<WatchlistView.CommodityRow> toRows(
+    public static List<CommodityRow> toRows(
             List<CommodityQuoteRowState> states) {
 
-        List<WatchlistView.CommodityRow> rows = new ArrayList<>();
+        List<CommodityRow> rows = new ArrayList<>();
 
         for (CommodityQuoteRowState state : states) {
 
@@ -35,7 +35,7 @@ public final class CommodityQuoteRowMapper {
                     .mapToDouble(Double::doubleValue)
                     .toArray();
 
-            rows.add(new WatchlistView.CommodityRow(
+            rows.add(new CommodityRow(
                     name,
                     displayTicker,
                     state.getFormattedPrice(),

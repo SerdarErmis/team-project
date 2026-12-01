@@ -38,7 +38,7 @@ public class MainLayoutView extends BorderPane {
         HBox tabs = new HBox(6);
 
         for (String page : new String[]{
-                "Graph", "Map", "Backtest", "Watchlist"
+                "Prices", "Map", "Backtest", "Watchlist"
         }) {
             ToggleButton button = new ToggleButton(page);
 
@@ -54,7 +54,7 @@ public class MainLayoutView extends BorderPane {
 
             tabs.getChildren().add(button);
 
-            if (page.equals("Watchlist")) {
+            if (page.equals("Prices")) {
                 navigationGroup.selectToggle(button);
             }
         }

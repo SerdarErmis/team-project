@@ -9,13 +9,14 @@ import javafx.scene.control.ListCell;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import view.WatchlistView.CommodityRow;
 
 import java.util.List;
 import java.util.Locale;
 
 final class CommodityListCell extends ListCell<CommodityRow> {
+    private final Label name = new Label();
     private final Label ticker = new Label();
     private final Label price = new Label();
     private final Label change = new Label();
@@ -26,10 +27,12 @@ final class CommodityListCell extends ListCell<CommodityRow> {
         for (Label label : List.of(ticker, price, change)) {
             label.getStyleClass().add("row-label");
         }
-        ticker.setMinWidth(88);
+        name.getStyleClass().add("row-name");
+        VBox identity = new VBox(name, ticker);
+        identity.setMinWidth(88);
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        row = new HBox(5, ticker, price, spacer, change, sparkline);
+        row = new HBox(5, identity, price, spacer, change, sparkline);
         row.setAlignment(Pos.CENTER_LEFT);
         row.setPadding(new Insets(4, 18, 4, 18));
     }
@@ -42,6 +45,7 @@ final class CommodityListCell extends ListCell<CommodityRow> {
             return;
         }
 
+        name.setText(item.name);
         ticker.setText(item.ticker);
         price.setText(item.price);
         double percent = item.changePercent;

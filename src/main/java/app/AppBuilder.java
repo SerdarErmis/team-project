@@ -1,49 +1,49 @@
 package app;
 
-import interface_adapter.load_commodity_quotes.LoadCommodityQuotesViewModel;
-import view.CommodityQuotesViewBinder;
-import entity.Commodity;
-import interface_adapter.watchlist.WatchlistController;
-import interface_adapter.watchlist.WatchlistPresenter;
-import interface_adapter.watchlist.WatchlistViewModel;
-import use_case.watchlist.WatchlistInteractor;
-import view.BacktestView;
-import view.GraphView;
-import view.MainLayoutView;
-import view.MapView;
-import view.ViewManager;
-import view.WatchlistView;
-import view.WatchlistView.CommodityRow;
-
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.stream.Collectors;
-
-import use_case.watchlist.WatchlistCommodityDataAccessInterface;
-import java.util.Optional;
-
-import interface_adapter.price_history.PriceHistoryViewModel;
-import view.PriceHistoryViewBinder;
-
-import data_access.DemoCommodityMarketData;
-import use_case.market_data.CommodityMarketDataAccessInterface;
-import java.time.Clock;
-
 import data_access.CachedCommodityMarketDataAccessObject;
 import data_access.DatabentoCommodityMarketDataAccessObject;
 import data_access.DatabentoHttpClient;
 import data_access.DatabentoPriceParser;
-
+import data_access.DemoCommodityMarketData;
+import data_access.WatchlistPreferences;
 import entity.CommodityCatalog;
 import entity.CommodityDefinition;
+import interface_adapter.load_commodity_quotes.LoadCommodityQuotesViewModel;
+import interface_adapter.price_history.PriceHistoryViewModel;
+import javafx.scene.control.Alert;
+import use_case.market_data.CommodityMarketDataAccessInterface;
+import view.BacktestView;
+import view.CommodityQuotesViewBinder;
+import view.GraphView;
+import view.MainLayoutView;
+import view.MapView;
+import view.PriceHistoryViewBinder;
+import view.PricesView;
+import view.ViewManager;
+import view.WatchlistView;
+
+import java.time.Clock;
+import java.util.List;
+import java.util.prefs.BackingStoreException;
+import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
 
 public class AppBuilder {
     private String ticker = "ZW=F";
     private String period = "1m";
 
+    private final WatchlistPreferences savedCommodities;
+
+    public AppBuilder() {
+        this(Preferences.userRoot().node("/agriberg/watchlist"));
+    }
+
+    public AppBuilder(Preferences preferences) {
+        savedCommodities = new WatchlistPreferences(preferences);
+    }
+
     public MainLayoutView build() {
+        PricesView prices = new PricesView();
         WatchlistView watchlist = new WatchlistView();
 
         PriceHistoryViewModel priceHistoryViewModel =
@@ -51,7 +51,7 @@ public class AppBuilder {
 
         new PriceHistoryViewBinder(
                 priceHistoryViewModel,
-                watchlist
+                prices
         );
 
         Clock clock = Clock.systemUTC();
@@ -60,12 +60,13 @@ public class AppBuilder {
 
         String dataSource = System.getenv("AGRIBERG_DATA_SOURCE");
 
-        if ("databento".equalsIgnoreCase(dataSource)) {
+        if (dataSource == null || dataSource.isBlank()
+                || "databento".equalsIgnoreCase(dataSource)) {
             String apiKey = System.getenv("DATABENTO_API_KEY");
 
             if (apiKey == null || apiKey.isBlank()) {
                 throw new IllegalStateException(
-                        "DATABENTO_API_KEY is not configured."
+                        "Set DATABENTO_API_KEY in your run configuration to load Databento prices."
                 );
             }
 
@@ -85,8 +86,12 @@ public class AppBuilder {
                             databentoDAO
                     );
 
-        } else {
+        } else if ("demo".equalsIgnoreCase(dataSource)) {
             marketData = DemoCommodityMarketData.create(clock);
+        } else {
+            throw new IllegalStateException(
+                    "AGRIBERG_DATA_SOURCE must be databento or demo."
+            );
         }
 
         PriceHistoryRequestHandler historyHandler =
@@ -102,6 +107,7 @@ public class AppBuilder {
         CommodityQuotesViewBinder quotesBinder =
                 new CommodityQuotesViewBinder(
                         quotesViewModel,
+                        prices,
                         watchlist
                 );
 
@@ -112,27 +118,35 @@ public class AppBuilder {
                         clock
                 );
 
-        watchlist.setOnCommoditySelected(selected -> {
+        prices.setOnCommoditySelected(selected -> {
             ticker = selected;
-            watchlist.setChartVisible(true);
+            prices.setChartVisible(true);
             historyHandler.request(ticker, period);
         });
 
-        watchlist.setOnTimeRangeSelected(selected -> {
+        prices.setOnTimeRangeSelected(selected -> {
             period = selected;
             historyHandler.request(ticker, period);
         });
 
-        watchlist.setOnSearch(quotesBinder::setSearchQuery);
+        prices.setOnSearch(quotesBinder::setSearchQuery);
+        prices.setOnAddToWatchlist(ticker -> setSaved(quotesBinder, ticker, true));
+        watchlist.setOnRemoveFromWatchlist(ticker -> setSaved(quotesBinder, ticker, false));
+        try {
+            quotesBinder.setSavedTickers(savedCommodities.load());
+        } catch (BackingStoreException | SecurityException exception) {
+            showWatchlistError("Could not load your saved commodities.");
+        }
 
         ViewManager manager = new ViewManager();
+        manager.addView("Prices", prices);
         manager.addView("Watchlist", watchlist);
         manager.addView("Graph", new GraphView());
         manager.addView("Map", new MapView());
         manager.addView("Backtest", new BacktestView());
-        manager.showView("Watchlist");
+        manager.showView("Prices");
 
-        watchlist.setListPlaceholder("Loading commodity prices...");
+        prices.setListPlaceholder("Loading commodity prices...");
 
         List<String> commodityIds = CommodityCatalog.getAll()
                 .stream()
@@ -142,5 +156,20 @@ public class AppBuilder {
         quotesHandler.load(commodityIds);
 
         return new MainLayoutView(manager);
+    }
+
+    private void setSaved(CommodityQuotesViewBinder binder, String ticker, boolean saved) {
+        try {
+            binder.setSavedTickers(savedCommodities.setSaved(ticker, saved));
+        } catch (BackingStoreException | SecurityException exception) {
+            showWatchlistError("Could not save your watchlist. Please try again.");
+        }
+    }
+
+    private static void showWatchlistError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR, message);
+        alert.setTitle("Watchlist");
+        alert.setHeaderText(null);
+        alert.show();
     }
 }

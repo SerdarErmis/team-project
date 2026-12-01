@@ -3,7 +3,7 @@ package viewTests;
 import interface_adapter.load_commodity_quotes.CommodityQuoteRowState;
 import org.junit.Test;
 import view.CommodityQuoteRowMapper;
-import view.WatchlistView;
+import view.CommodityRow;
 
 import java.time.Instant;
 import java.util.List;
@@ -32,7 +32,7 @@ public class CommodityQuoteRowMapperTest {
             ));
         }
 
-        List<WatchlistView.CommodityRow> rows =
+        List<CommodityRow> rows =
                 CommodityQuoteRowMapper.toRows(states);
 
         assertEquals(8, rows.size());
@@ -41,7 +41,7 @@ public class CommodityQuoteRowMapperTest {
             CommodityDefinition definition =
                     CommodityCatalog.getAll().get(i);
 
-            WatchlistView.CommodityRow row = rows.get(i);
+            CommodityRow row = rows.get(i);
 
             assertEquals(definition.getName(), row.name);
             assertEquals(definition.getId() + "=F", row.ticker);
@@ -67,12 +67,12 @@ public class CommodityQuoteRowMapperTest {
                         List.of(580.0, 585.0, 590.5)
                 );
 
-        List<WatchlistView.CommodityRow> rows =
+        List<CommodityRow> rows =
                 CommodityQuoteRowMapper.toRows(List.of(state));
 
         assertEquals(1, rows.size());
 
-        WatchlistView.CommodityRow row = rows.get(0);
+        CommodityRow row = rows.get(0);
 
         assertEquals("Chicago Wheat", row.name);
         assertEquals("ZW=F", row.ticker);
@@ -106,7 +106,7 @@ public class CommodityQuoteRowMapperTest {
                         List.of(1080.0, 1090.0, 1100.0)
                 );
 
-        List<WatchlistView.CommodityRow> rows =
+        List<CommodityRow> rows =
                 CommodityQuoteRowMapper.toRows(
                         List.of(corn, soybeans)
                 );
