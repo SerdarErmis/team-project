@@ -25,36 +25,62 @@ at the end of the term.
 Bloomberg-inspired desktop app allowing users to explore agricultural commodity prices, compare global crop production, and monitor weather conditions through interactive charts and dashboards.
 ---
 ## User Stories
-### As a user, I want to view and compare historical price of agricultural commodities so that I can see the changes in their prices over time.
-### As a trader, I want to be able to backtest my strategies over the historical data, so that I can come up with a winning strategy.
-### As a user, I want to compare historical crop production across different countries and years so I can understand where commodities have been produced.
-### As a user, I want to view historical weather data for different regions, including rainfall and temperature in order to identify conditions that can affect crop production. 
-### As a user, I want to search for commodities and add them to a personalized watchlist so that I can easily monitor their latest available prices and price trends in one place.
+### As a user, I want to search for commodities and manage a personal watchlist so I can follow the commodities I care about. (Dianna)
+### As a user, I want to be able to see graph of a commodity’s historical prices over different time ranges so I can see both daily price changes and longer-term trends. (Dianna)
+### As a user, I want Agriberg to retrieve historical prices for a selected commodity so I can see its latest available closing price and how it has changed over time. (Serdar)
+### As a trader, I want to be able to backtest my strategies over the historical data, so that I can come up with a winning strategy. (Abdou)
+### As a user, I want to compare historical crop production across different countries and years so I can understand where commodities have been produced. (William)
+### As a user, I want to view historical weather data for different regions, including rainfall and temperature in order to identify conditions that can affect crop production. (Serdar)
+
 ---
 ## Use Cases
-### Search and View Commodity Watchlist
-Primary Actor: User<br>
-Precondition: Commodity price data is available in the system.<br>
-Trigger: The user opens Prices to save a commodity or opens Watchlist to monitor saved commodities.<br>
-Main Success Scenario:
-1. In **Prices**, the user searches by commodity name or ticker and selects a result to see its price history.
-2. The user clicks **Add to Watchlist**. The button changes to **In Watchlist**.
-3. In **Watchlist**, the user sees each saved commodity's latest available close, percentage change, and price trend.
-4. The user can filter their saved commodities or select one and click **Remove from Watchlist**.
 
-Success Outcome: Saved commodities are available the next time the same local user opens Agriberg.
+### 1. Search for Commodities and Manage a Personal Watchlist
 
-### View and Compare Commodity Prices
-Primary Actor: User<br>
-Precondition: Historical price data is available for the selected commodities.<br>
-Trigger: The user selects a commodity in the prices tab.<br>
-Main Success Scenario:
-1. User searches for a commodity, such as wheat, corn, or soybeans.
-2. System displays its historical prices on a chart.
-3. User selects a date range or another commodity for comparison.
-4. System updates the chart and calculates price changes.
+**Primary actor:** User  
+**Precondition:** The commodity catalog is available.  
+**Trigger:** The user opens the Prices tab to find a commodity they want to follow.
 
-Success Outcome: The user can view and compare commodity price trends over time.
+**Main success scenario**
+
+1. The user searches for a commodity by name or ticker, such as wheat or ZW.
+2. The user selects a result and clicks **Add to Watchlist**.
+3. Agriberg saves the commodity and changes the button to **In Watchlist**.
+4. The user opens the **Watchlist** tab to see their saved commodities, along with each commodity’s latest available closing price, percentage change, and price trend.
+5. The user can search within their watchlist or select a commodity and click **Remove from Watchlist**.
+
+**Success outcome:** The watchlist reflects the user’s additions and removals and is available the next time they open Agriberg.
+
+### 2. View a Commodity’s Historical Price Graph
+ 
+**Primary actor:** User  
+**Precondition:** Historical prices are available for the selected commodity.  
+**Trigger:** The user selects a commodity in the Prices tab.
+
+**Main success scenario**
+
+1. The user selects a commodity, such as corn, from the search results.
+2. Agriberg displays its latest available closing price and a candlestick graph. Each candle shows the opening, high, low, and closing prices for one trading day.
+3. The user chooses a time range using the **1d**, **1w**, **1m**, or **1y** button.
+4. Agriberg updates the graph to show the available trading days within that range.
+
+**Success outcome:** The user can inspect a single day’s price movement or choose a longer range to see how the commodity’s price has changed over time.
+
+### 3. Retrieve Historical Commodity Prices
+
+**Primary actor:** User  
+**External service:** Databento Historical API  
+**Precondition:** Agriberg has a valid Databento API key, and Databento supports the selected commodity.  
+**Trigger:** The user selects a commodity or time range that requires historical price data.
+
+**Main success scenario**
+
+1. Agriberg matches the selected commodity to its Databento symbol.
+2. Agriberg requests daily price records for that symbol over the required date range.
+3. Databento returns the available records. Agriberg reads each trading day’s opening, high, low, and closing prices.
+4. Agriberg makes those records available to the Prices and Watchlist views. The most recent record supplies the latest available closing price.
+
+**Success outcome:** The app can show the selected commodity’s price history and identify the closing price from the most recent available trading day.
 
 ### Backtest a Trading Strategy
 Primary Actor: User<br>
