@@ -4,21 +4,30 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
 public class WatchlistViewModel {
-    private final PropertyChangeSupport support = new PropertyChangeSupport(this);
-    private String message = "";
 
-    public String getMessage() {
-        return message;
+    private final PropertyChangeSupport changes =
+            new PropertyChangeSupport(this);
+
+    private volatile WatchlistState state =
+            new WatchlistState("", "", "", "");
+
+    public WatchlistState getState() {
+        return state;
     }
 
-    public void setMessage(String newMessage) {
-        String old = this.message;
-        this.message = newMessage;
-        support.firePropertyChange("message", old, newMessage);
+    public synchronized void setState(WatchlistState next) {
+        WatchlistState old = state;
+        state = next;
+        changes.firePropertyChange("state", old, next);
     }
 
-    public void addPropertyChangeListener(PropertyChangeListener listener) {
-        support.addPropertyChangeListener(listener);
+    public void addPropertyChangeListener(
+            PropertyChangeListener listener) {
+        changes.addPropertyChangeListener(listener);
+    }
+
+    public void removePropertyChangeListener(
+            PropertyChangeListener listener) {
+        changes.removePropertyChangeListener(listener);
     }
 }
-

@@ -91,6 +91,13 @@
     -fx-background-color: black;
 }
 
+.commodity-list .list-cell:filled:selected > .positive-row,
+.commodity-list .list-cell:filled:selected > .negative-row,
+.commodity-list .list-cell:filled:selected > .neutral-row {
+    -fx-border-color: white;
+    -fx-border-width: 0 0 0 3px;
+}
+
 .commodity-list .list-cell:filled:hover {
     -fx-opacity: 0.85;
 }
@@ -110,6 +117,23 @@
 .row-label {
     -fx-text-fill: white;
     -fx-font-size: 15px;
+}
+
+.row-name {
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+}
+
+.watchlist-action {
+    -fx-background-color: #0c6006;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 9px 16px;
+    -fx-cursor: hand;
+}
+
+.watchlist-action:disabled {
+    -fx-opacity: 0.65;
 }
 
 /* Candlestick panel */
@@ -141,4 +165,8 @@
 
 .range-button:hover {
     -fx-border-color: #1c7c09;
+}
+
+.neutral-row {
+    -fx-background-color: #64717a;
 }
