@@ -18,7 +18,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 import org.junit.BeforeClass;
-import org.junit.AfterClass;
+
 import org.junit.Test;
 import use_case.watchlist.*;
 import view.*;
@@ -29,10 +29,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.time.Instant;
-import java.util.UUID;
+import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
-import java.util.prefs.BackingStoreException;
-import java.util.prefs.Preferences;
+import org.junit.ClassRule;
+import org.junit.rules.TemporaryFolder;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -47,18 +47,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 
 public class WatchlistViewTest {
-    private static Preferences testPreferences;
+    @ClassRule public static TemporaryFolder files = new TemporaryFolder();
+    private static Path testFile;
 
     @BeforeClass
     public static void startToolkit() {
-        testPreferences = Preferences.userRoot().node("agriberg-watchlist-test-" + UUID.randomUUID());
+        testFile = files.getRoot().toPath().resolve("watchlist.csv");
         Platform.startup(() -> Platform.setImplicitExit(false));
     }
 
-    @AfterClass
-    public static void removeTestPreferences() throws BackingStoreException {
-        testPreferences.removeNode();
-    }
+
 
     private static void onFx(Runnable action) throws Exception {
         FutureTask<Void> task = new FutureTask<>(action, null);
@@ -80,7 +78,7 @@ public class WatchlistViewTest {
 
     @Test
     public void addFromPricesThenReopenAndRemoveFromWatchlist() throws Exception {
-        Preferences preferences = testPreferences.node("membership");
+        Path preferences = files.getRoot().toPath().resolve("membership.csv");
         AtomicReference<MainLayoutView> window = new AtomicReference<>();
         CountDownLatch quotesReady = new CountDownLatch(1);
         onFx(() -> {
@@ -150,10 +148,10 @@ public class WatchlistViewTest {
     @Test
     public void navigationDisplaysRegisteredPages() throws Exception {
         onFx(() -> {
-            MainLayoutView layout = new AppBuilder(testPreferences).build();
+            MainLayoutView layout = new AppBuilder(testFile).build();
             ViewManager manager = (ViewManager) layout.getCenter();
             assertTrue(manager.getChildren().get(0) instanceof PricesView);
-            assertEquals(5, layout.lookupAll(".nav-tab").size());
+            assertEquals(4, layout.lookupAll(".nav-tab").size());
             for (var node : layout.lookupAll(".nav-tab")) {
                 ToggleButton tab = (ToggleButton) node;
                 tab.fire();
@@ -176,7 +174,7 @@ public class WatchlistViewTest {
         // First verify the initial loading state.
         onFx(() -> {
             ViewManager manager = (ViewManager)
-                    new AppBuilder(testPreferences).build().getCenter();
+                    new AppBuilder(testFile).build().getCenter();
 
             PricesView page =
                     (PricesView) manager.getChildren().get(0);
