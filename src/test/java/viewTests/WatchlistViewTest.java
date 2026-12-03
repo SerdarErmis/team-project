@@ -153,7 +153,7 @@ public class WatchlistViewTest {
             MainLayoutView layout = new AppBuilder(testPreferences).build();
             ViewManager manager = (ViewManager) layout.getCenter();
             assertTrue(manager.getChildren().get(0) instanceof PricesView);
-            assertEquals(5, layout.lookupAll(".nav-tab").size());
+            assertEquals(4, layout.lookupAll(".nav-tab").size());
             for (var node : layout.lookupAll(".nav-tab")) {
                 ToggleButton tab = (ToggleButton) node;
                 tab.fire();
