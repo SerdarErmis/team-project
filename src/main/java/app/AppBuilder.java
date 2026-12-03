@@ -5,7 +5,7 @@ import data_access.DatabentoCommodityMarketDataAccessObject;
 import data_access.DatabentoHttpClient;
 import data_access.DatabentoPriceParser;
 import data_access.DemoCommodityMarketData;
-import data_access.WatchlistPreferences;
+import data_access.CsvWatchlistDataAccessObject;
 import entity.CommodityCatalog;
 import entity.CommodityDefinition;
 import interface_adapter.load_commodity_quotes.LoadCommodityQuotesViewModel;
@@ -24,7 +24,8 @@ import view.WatchlistView;
 
 import java.time.Clock;
 import java.util.List;
-import java.util.prefs.BackingStoreException;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
 
@@ -32,14 +33,16 @@ public class AppBuilder {
     private String ticker = "ZW=F";
     private String period = "1m";
 
-    private final WatchlistPreferences savedCommodities;
+    private final CsvWatchlistDataAccessObject savedCommodities;
 
     public AppBuilder() {
-        this(Preferences.userRoot().node("/agriberg/watchlist"));
+        savedCommodities = new CsvWatchlistDataAccessObject(
+                Path.of("data", "watchlist.csv"),
+                Preferences.userRoot().node("/agriberg/watchlist"));
     }
 
-    public AppBuilder(Preferences preferences) {
-        savedCommodities = new WatchlistPreferences(preferences);
+    public AppBuilder(Path watchlistFile) {
+        savedCommodities = new CsvWatchlistDataAccessObject(watchlistFile);
     }
 
     public MainLayoutView build() {
@@ -134,7 +137,7 @@ public class AppBuilder {
         watchlist.setOnRemoveFromWatchlist(ticker -> setSaved(quotesBinder, ticker, false));
         try {
             quotesBinder.setSavedTickers(savedCommodities.load());
-        } catch (BackingStoreException | SecurityException exception) {
+        } catch (IOException | SecurityException exception) {
             showWatchlistError("Could not load your saved commodities.");
         }
 
@@ -161,7 +164,7 @@ public class AppBuilder {
     private void setSaved(CommodityQuotesViewBinder binder, String ticker, boolean saved) {
         try {
             binder.setSavedTickers(savedCommodities.setSaved(ticker, saved));
-        } catch (BackingStoreException | SecurityException exception) {
+        } catch (IOException | SecurityException exception) {
             showWatchlistError("Could not save your watchlist. Please try again.");
         }
     }
