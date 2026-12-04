@@ -1,23 +1,37 @@
+
 package interface_adapter.watchlist;
 
+import java.util.Locale;
 import use_case.watchlist.WatchlistOutputBoundary;
 import use_case.watchlist.WatchlistOutputData;
 
 public class WatchlistPresenter implements WatchlistOutputBoundary {
-    private final WatchlistViewModel viewModel;
 
-    public WatchlistPresenter(WatchlistViewModel viewModel) {
-        this.viewModel = viewModel;
+    private final WatchlistViewModel model;
+
+    public WatchlistPresenter(WatchlistViewModel model) {
+        this.model = model;
     }
 
     @Override
     public void prepareSuccessView(WatchlistOutputData data) {
-        viewModel.setMessage(String.format("%s: %,.2f %s", data.getTicker(), data.getPrice(), data.getCurrency()));
+        String price = String.format(Locale.US, "%.2f", data.getPrice());
+
+        model.setState(new WatchlistState(
+                data.getTicker(),
+                price,
+                data.getCurrency(),
+                ""
+        ));
     }
 
     @Override
-    public void prepareFailView(String errorMessage) {
-        viewModel.setMessage(errorMessage);
+    public void prepareFailView(String ticker, String error) {
+        model.setState(new WatchlistState(
+                ticker,
+                "",
+                "",
+                error
+        ));
     }
 }
-
