@@ -16,6 +16,8 @@ public class BacktestInteractor implements BacktestInputBoundary {
 
     /** Days of data needed beyond the longest indicator: one to see a signal, one to trade on. */
     static final int EXTRA_DAYS_NEEDED = 2;
+    /** Roughly how many trading days a futures market has in a year. */
+    static final double TRADING_DAYS_PER_YEAR = 250.0;
 
     private final StrategyTranslator translator;
     private final PriceHistoryDataAccessInterface priceHistory;
@@ -51,9 +53,10 @@ public class BacktestInteractor implements BacktestInputBoundary {
         }
 
         // 2. Get the price history
+        int warmUpYears = (int) Math.ceil(longestPeriod(strategy) / TRADING_DAYS_PER_YEAR);
         List<PriceBar> prices;
         try {
-            prices = priceHistory.getDailyPrices(strategy.getTicker(), strategy.getYears());
+            prices = priceHistory.getDailyPrices(strategy.getTicker(), strategy.getYears() + warmUpYears);
         } catch (IOException e) {
             presenter.prepareFailView("I couldn't load the price history for " + strategy.getTicker()
                     + ". Check your internet connection and try again.");
@@ -87,7 +90,7 @@ public class BacktestInteractor implements BacktestInputBoundary {
 
     /** The most days any indicator in the strategy looks back, e.g. 50 for SMA(50). */
     static int longestPeriod(Strategy strategy) {
-        int longest = 1;
+        int longest = 0;
         List<Condition> all = new ArrayList<>(strategy.getEntryConditions());
         all.addAll(strategy.getExitConditions());
         for (Condition condition : all) {
