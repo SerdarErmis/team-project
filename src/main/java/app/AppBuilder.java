@@ -1,22 +1,21 @@
 package app;
 
-import data_access.CachedCommodityMarketDataAccessObject;
-import data_access.DatabentoCommodityMarketDataAccessObject;
-import data_access.DatabentoHttpClient;
-import data_access.DatabentoPriceParser;
-import data_access.DemoCommodityMarketData;
-import data_access.WatchlistPreferences;
+import data_access.*;
 import entity.CommodityCatalog;
 import entity.CommodityDefinition;
+import interface_adapter.commodity_map.CommodityMapController;
+import interface_adapter.commodity_map.CommodityMapPresenter;
+import interface_adapter.commodity_map.CommodityMapViewModel;
 import interface_adapter.load_commodity_quotes.LoadCommodityQuotesViewModel;
 import interface_adapter.price_history.PriceHistoryViewModel;
 import javafx.scene.control.Alert;
+import use_case.commodity_map.CommodityMapInteractor;
 import use_case.market_data.CommodityMarketDataAccessInterface;
 import view.BacktestView;
 import view.CommodityQuotesViewBinder;
 import view.GraphView;
 import view.MainLayoutView;
-import view.MapView;
+import view.CommodityMapView;
 import view.PriceHistoryViewBinder;
 import view.PricesView;
 import view.ViewManager;
@@ -62,7 +61,7 @@ public class AppBuilder {
 
         if (dataSource == null || dataSource.isBlank()
                 || "databento".equalsIgnoreCase(dataSource)) {
-            String apiKey = System.getenv("DATABENTO_API_KEY");
+            String apiKey = "db-F4wDVcrFCYcFjen8mSRh7a8BPkew4";
 
             if (apiKey == null || apiKey.isBlank()) {
                 throw new IllegalStateException(
@@ -142,7 +141,14 @@ public class AppBuilder {
         manager.addView("Prices", prices);
         manager.addView("Watchlist", watchlist);
         manager.addView("Graph", new GraphView());
-        manager.addView("Map", new MapView());
+
+        CommodityMapViewModel commodityMapViewModel = new CommodityMapViewModel();
+        CommodityInfoDataAccessObject commodityInfoDataAccessObject = new CommodityInfoDataAccessObject();
+        CommodityMapPresenter commodityMapPresenter = new CommodityMapPresenter(commodityMapViewModel);
+        CommodityMapInteractor commodityMapInteractor = new CommodityMapInteractor(commodityInfoDataAccessObject, commodityMapPresenter);
+        CommodityMapController commodityMapController = new CommodityMapController(commodityMapInteractor);
+        manager.addView("Map", new CommodityMapView(commodityMapViewModel, commodityMapController));
+
         manager.addView("Backtest", new BacktestView());
         manager.showView("Prices");
 
