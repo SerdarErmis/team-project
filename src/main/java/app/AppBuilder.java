@@ -61,7 +61,7 @@ public class AppBuilder {
 
         if (dataSource == null || dataSource.isBlank()
                 || "databento".equalsIgnoreCase(dataSource)) {
-            String apiKey = "db-F4wDVcrFCYcFjen8mSRh7a8BPkew4";
+            String apiKey = "API-KEY";
 
             if (apiKey == null || apiKey.isBlank()) {
                 throw new IllegalStateException(
