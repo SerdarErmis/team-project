@@ -29,7 +29,7 @@ public final class WeatherView extends BorderPane {
             new ListView<>();
     private final ListView<String> indicators = new ListView<>();
 
-    private final Label title = new Label("WEATHER HISTORY");
+    private final Label title = new Label("Weather");
     private final Label subtitle = new Label(
             "Select a city to view historical weather data");
     private final StackPane chartHost = new StackPane();
@@ -58,7 +58,7 @@ public final class WeatherView extends BorderPane {
         sidebar.setPrefWidth(300);
         sidebar.getStyleClass().add("weather-sidebar");
 
-        Label cityHeading = new Label("CITY");
+        Label cityHeading = new Label("City");
         cityHeading.getStyleClass().add("weather-section-heading");
 
         citySearch.setPromptText("Search for a city...");
@@ -93,15 +93,16 @@ public final class WeatherView extends BorderPane {
                     if (city != null) {
                         cityResults.setVisible(false);
                         title.setText(
-                                city.getName() + " — WEATHER HISTORY");
-                        subtitle.setText(
-                                "Historical weather data · " + city.getCountry());
+                                city.getName() + ", " + city.getCountry()
+                        );
+
+                        subtitle.setText("Historical weather data");
                         cityHandler.accept(city);
                     }
                 });
 
         Label indicatorHeading =
-                new Label("WEATHER INDICATOR");
+                new Label("Weather indicator");
 
         indicatorHeading.getStyleClass()
                 .add("weather-section-heading");
@@ -113,7 +114,10 @@ public final class WeatherView extends BorderPane {
                 "Humidity"
         );
 
-        indicators.setPrefHeight(190);
+
+        indicators.setFixedCellSize(38);
+        indicators.setPrefHeight(156);
+        indicators.setMaxHeight(156);
         indicators.getStyleClass().add("weather-indicators");
 
         indicators.getSelectionModel()

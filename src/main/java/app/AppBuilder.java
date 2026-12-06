@@ -60,6 +60,8 @@ import java.util.function.Consumer;
 
 import view.WeatherChartFactory;
 
+import use_case.view_weather_history.ViewWeatherHistoryOutputData;
+
 public class AppBuilder {
     private String ticker = "ZW=F";
     private String period = "1m";
@@ -237,30 +239,51 @@ public class AppBuilder {
             weatherView.setChart(label);
         };
 
+        AtomicReference<ViewWeatherHistoryOutputData> latestWeatherHistory =
+                new AtomicReference<>();
+
+        AtomicReference<String> selectedWeatherIndicator =
+                new AtomicReference<>("Temperature");
+
+        Consumer<ViewWeatherHistoryOutputData> showWeatherChart =
+                result -> weatherView.setChart(
+                        WeatherChartFactory.createChart(
+                                result,
+                                selectedWeatherIndicator.get()
+                        )
+                );
+
         ViewWeatherHistoryRequestHandler weatherHistoryHandler =
                 new ViewWeatherHistoryRequestHandler(
                         weatherHistoryController,
                         weatherHistoryViewModel,
-                        () -> showWeatherMessage.accept(
-                                "Loading historical weather..."
-                        ),
+                        () -> {
+                            latestWeatherHistory.set(null);
 
+                            showWeatherMessage.accept(
+                                    "Loading historical weather..."
+                            );
+                        },
                         result -> {
+                            latestWeatherHistory.set(result);
+
                             int count = result.getRange().usesHourlyData()
                                     ? result.getHourlyWeather().size()
                                     : result.getDailyWeather().size();
 
                             if (count == 0) {
                                 showWeatherMessage.accept(
-                                        "No observations available for this period."
+                                        "No observations available "
+                                                + "for this period."
                                 );
                             } else {
-                                weatherView.setChart(
-                                        WeatherChartFactory.createTemperatureChart(result)
-                                );
+                                showWeatherChart.accept(result);
                             }
                         },
-                        showWeatherMessage::accept
+                        error -> {
+                            latestWeatherHistory.set(null);
+                            showWeatherMessage.accept(error);
+                        }
                 );
 
         AtomicReference<WeatherLocation> selectedWeatherCity =
@@ -270,6 +293,7 @@ public class AppBuilder {
                 new AtomicReference<>(WeatherTimeRange.ONE_MONTH);
 
         weatherView.setOnCitySelected(city -> {
+            latestWeatherHistory.set(null);
             selectedWeatherCity.set(city);
 
             weatherHistoryHandler.loadHistory(
@@ -284,7 +308,19 @@ public class AppBuilder {
             WeatherLocation city = selectedWeatherCity.get();
 
             if (city != null) {
+                latestWeatherHistory.set(null);
                 weatherHistoryHandler.loadHistory(city, range);
+            }
+        });
+
+        weatherView.setOnIndicatorSelected(indicator -> {
+            selectedWeatherIndicator.set(indicator);
+
+            ViewWeatherHistoryOutputData results =
+                    latestWeatherHistory.get();
+
+            if (results != null) {
+                showWeatherChart.accept(results);
             }
         });
 

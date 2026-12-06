@@ -215,3 +215,41 @@
 .weather-temperature-chart .default-color1.chart-line-symbol {
     -fx-background-color: #ffa726;
 }
+
+/* RAINFALL BAR CHART */
+
+.weather-rainfall-chart .chart-bar {
+    -fx-background-radius: 0;
+}
+
+.weather-rainfall-chart .default-color0.chart-bar {
+    -fx-bar-fill: #50c600;
+}
+
+.weather-rainfall-chart .chart-plot-background {
+    -fx-background-color: #000000;
+}
+
+
+/* WIND SPEED LINE CHART */
+
+.weather-wind-chart .default-color0.chart-series-line {
+    -fx-stroke: #22d3ee;
+    -fx-stroke-width: 2;
+}
+
+.weather-wind-chart .chart-plot-background {
+    -fx-background-color: #000000;
+}
+
+
+/* HUMIDITY LINE CHART */
+
+.weather-humidity-chart .default-color0.chart-series-line {
+    -fx-stroke: #b388ff;
+    -fx-stroke-width: 2;
+}
+
+.weather-humidity-chart .chart-plot-background {
+    -fx-background-color: #000000;
+}
