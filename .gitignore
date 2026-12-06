@@ -1,5 +1,6 @@
 target/
 /data/watchlist.csv
+/data/watchlist.csv.lock
 /data/watchlist-*.tmp
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/

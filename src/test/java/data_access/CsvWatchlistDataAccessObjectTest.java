@@ -1,5 +1,7 @@
 package data_access;
 
+import entity.WeatherLocation;
+import entity.WatchlistEntry;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -22,7 +24,7 @@ public class CsvWatchlistDataAccessObjectTest {
         Path file = file();
         CsvWatchlistDataAccessObject store = new CsvWatchlistDataAccessObject(file);
         assertTrue(store.load().isEmpty());
-        assertEquals("ticker", Files.readAllLines(file).get(0));
+        assertEquals("type,ticker,name,country,latitude,longitude,timezone", Files.readAllLines(file).get(0));
         store.setSaved("ZW=F", true);
         store.setSaved("ZC=F", true);
         store.setSaved("ZC=F", true);
@@ -34,6 +36,32 @@ public class CsvWatchlistDataAccessObjectTest {
         assertTrue(new CsvWatchlistDataAccessObject(file).load().isEmpty());
     }
 
+    @Test public void citiesAndLegacyCommoditiesSurviveIndependentRestarts() throws Exception {
+        Path file = file();
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "ticker\nZC=F\n");
+        WatchlistEntry corn = WatchlistEntry.commodity("ZC=F");
+        WatchlistEntry first = WatchlistEntry.city(new WeatherLocation("Springfield, West", "US",
+                39.8, -89.6, "America/Chicago"));
+        WatchlistEntry second = WatchlistEntry.city(new WeatherLocation("Springfield, West", "US",
+                44.0, -123.0, "America/Los_Angeles"));
+        CsvWatchlistDataAccessObject store = new CsvWatchlistDataAccessObject(file);
+        store.setEntrySaved(first, true);
+        store.setEntrySaved(second, true);
+        store.setEntrySaved(first, true);
+        CsvWatchlistDataAccessObject reopened = new CsvWatchlistDataAccessObject(file);
+        Set<WatchlistEntry> saved = reopened.loadEntries();
+        assertEquals(Set.of(corn, first, second), saved);
+        WeatherLocation restored = saved.stream().filter(first::equals).findFirst().get().getLocation();
+        assertEquals("Springfield, West", restored.getName());
+        assertEquals("US", restored.getCountry());
+        assertEquals("America/Chicago", restored.getTimeZone().getId());
+        reopened.setEntrySaved(first, false);
+        assertEquals(Set.of(corn, second), new CsvWatchlistDataAccessObject(file).loadEntries());
+        store.setSaved("ZC=F", false);
+        assertEquals(Set.of(second), reopened.loadEntries());
+    }
+
     @Test public void rejectsInvalidCsvWithoutOverwritingIt() throws Exception {
         Path file = file();
         Files.createDirectories(file.getParent());
@@ -43,6 +71,20 @@ public class CsvWatchlistDataAccessObjectTest {
             CsvWatchlistDataAccessObject store = new CsvWatchlistDataAccessObject(file);
             assertThrows(IOException.class, () -> store.setSaved("ZC=F", true));
             assertEquals(content, Files.readString(file));
+        }
+    }
+
+    @Test public void invalidCityCannotBeOverwrittenByACommoditySave() throws Exception {
+        Path file = file();
+        Files.createDirectories(file.getParent());
+        String header = "type,ticker,name,country,latitude,longitude,timezone\n";
+        for (String row : new String[]{"CITY,,Toronto,Canada,243,-79,America/Toronto",
+                "CITY,,Toronto,Canada,43,-79,Unknown/Zone", "OTHER,,Toronto,Canada,43,-79,UTC"}) {
+            String original = header + row;
+            Files.writeString(file, original);
+            CsvWatchlistDataAccessObject store = new CsvWatchlistDataAccessObject(file);
+            assertThrows(IOException.class, () -> store.setSaved("ZC=F", true));
+            assertEquals(original, Files.readString(file));
         }
     }
 
