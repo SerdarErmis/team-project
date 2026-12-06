@@ -12,7 +12,7 @@ public class CommodityMapController {
         this.interactor = interactor;
     }
 
-    public void execute(String name) throws IOException, InterruptedException {
-        interactor.execute(new CommodityMapInputData(name));
+    public void execute(String commodity, String year) throws IOException, InterruptedException {
+        interactor.execute(new CommodityMapInputData(commodity, year));
     }
 }
