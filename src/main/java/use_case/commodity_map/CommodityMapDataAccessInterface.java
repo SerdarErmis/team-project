@@ -6,5 +6,6 @@ import java.io.IOException;
 import java.util.Optional;
 
 public interface CommodityMapDataAccessInterface {
-    Optional<CommodityInfo> getCommodityInfo(String country, String commodity, String year) throws IOException, InterruptedException;
+    Optional<CommodityInfo> getCommodityInfo(String commodity, String year)
+            throws IOException, InterruptedException;
 }
