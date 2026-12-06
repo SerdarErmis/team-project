@@ -30,6 +30,8 @@ import java.time.YearMonth;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import java.util.function.ToDoubleFunction;
+
 public final class WeatherChartFactory {
 
     private WeatherChartFactory() {
@@ -409,6 +411,61 @@ public final class WeatherChartFactory {
         return label;
     }
 
+    private static XYChart.Series<Number, Number> createWeatherSeries(
+            ViewWeatherHistoryOutputData data,
+            String seriesName,
+            ToDoubleFunction<HourlyWeather> hourlyValue,
+            ToDoubleFunction<DailyWeather> dailyValue) {
+
+        XYChart.Series<Number, Number> series =
+                new XYChart.Series<>();
+
+        series.setName(seriesName);
+
+        if (data.getRange().usesHourlyData()) {
+            Instant firstTime =
+                    data.getHourlyWeather().get(0).getTimestamp();
+
+            for (HourlyWeather observation :
+                    data.getHourlyWeather()) {
+
+                double elapsedHours = Duration.between(
+                        firstTime,
+                        observation.getTimestamp()
+                ).toMinutes() / 60.0;
+
+                series.getData().add(
+                        new XYChart.Data<>(
+                                elapsedHours,
+                                hourlyValue.applyAsDouble(observation)
+                        )
+                );
+            }
+
+        } else {
+            LocalDate firstDate =
+                    data.getDailyWeather().get(0).getDate();
+
+            for (DailyWeather observation :
+                    data.getDailyWeather()) {
+
+                long day = ChronoUnit.DAYS.between(
+                        firstDate,
+                        observation.getDate()
+                );
+
+                series.getData().add(
+                        new XYChart.Data<>(
+                                day,
+                                dailyValue.applyAsDouble(observation)
+                        )
+                );
+            }
+        }
+
+        return series;
+    }
+
     public static Node createWindSpeedChart(
             ViewWeatherHistoryOutputData data) {
 
@@ -451,53 +508,14 @@ public final class WeatherChartFactory {
                 "weather-wind-chart"
         );
 
-        XYChart.Series<Number, Number> wind =
-                new XYChart.Series<>();
-
-        wind.setName("Wind Speed");
-
-        if (hourly) {
-            Instant firstTime =
-                    data.getHourlyWeather().get(0).getTimestamp();
-
-            for (HourlyWeather observation :
-                    data.getHourlyWeather()) {
-
-                double elapsedHours = Duration.between(
-                        firstTime,
-                        observation.getTimestamp()
-                ).toMinutes() / 60.0;
-
-                wind.getData().add(
-                        new XYChart.Data<>(
-                                elapsedHours,
-                                observation.getWindSpeedKmh()
-                        )
-                );
-            }
-
-        } else {
-            LocalDate firstDate =
-                    data.getDailyWeather().get(0).getDate();
-
-            for (DailyWeather observation :
-                    data.getDailyWeather()) {
-
-                long day = ChronoUnit.DAYS.between(
-                        firstDate,
-                        observation.getDate()
-                );
-
-                wind.getData().add(
-                        new XYChart.Data<>(
-                                day,
-                                observation.getMaxWindSpeedKmh()
-                        )
-                );
-            }
-        }
-
-        chart.getData().add(wind);
+        chart.getData().add(
+                createWeatherSeries(
+                        data,
+                        "Wind Speed",
+                        HourlyWeather::getWindSpeedKmh,
+                        DailyWeather::getMaxWindSpeedKmh
+                )
+        );
 
         return chart;
     }
@@ -551,53 +569,14 @@ public final class WeatherChartFactory {
                 "weather-humidity-chart"
         );
 
-        XYChart.Series<Number, Number> humidity =
-                new XYChart.Series<>();
-
-        humidity.setName("Relative Humidity");
-
-        if (hourly) {
-            Instant firstTime =
-                    data.getHourlyWeather().get(0).getTimestamp();
-
-            for (HourlyWeather observation :
-                    data.getHourlyWeather()) {
-
-                double elapsedHours = Duration.between(
-                        firstTime,
-                        observation.getTimestamp()
-                ).toMinutes() / 60.0;
-
-                humidity.getData().add(
-                        new XYChart.Data<>(
-                                elapsedHours,
-                                observation.getRelativeHumidityPercent()
-                        )
-                );
-            }
-
-        } else {
-            LocalDate firstDate =
-                    data.getDailyWeather().get(0).getDate();
-
-            for (DailyWeather observation :
-                    data.getDailyWeather()) {
-
-                long day = ChronoUnit.DAYS.between(
-                        firstDate,
-                        observation.getDate()
-                );
-
-                humidity.getData().add(
-                        new XYChart.Data<>(
-                                day,
-                                observation.getMeanRelativeHumidityPercent()
-                        )
-                );
-            }
-        }
-
-        chart.getData().add(humidity);
+        chart.getData().add(
+                createWeatherSeries(
+                        data,
+                        "Relative Humidity",
+                        HourlyWeather::getRelativeHumidityPercent,
+                        DailyWeather::getMeanRelativeHumidityPercent
+                )
+        );
 
         return chart;
     }

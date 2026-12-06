@@ -213,4 +213,115 @@ public class WeatherChartFactoryTest {
             assertTrue(node instanceof Label);
         });
     }
+
+    @Test
+    public void testMonthlyRainfallPreservesDailyValues()
+            throws Exception {
+
+        onFx(() -> {
+            BarChart<?, ?> chart = (BarChart<?, ?>)
+                    WeatherChartFactory.createChart(
+                            dailyOutput(WeatherTimeRange.ONE_MONTH),
+                            "Rainfall"
+                    );
+
+            // Three observations should produce three bars.
+            assertEquals(1, chart.getData().size());
+            assertEquals(3,
+                    chart.getData().get(0).getData().size());
+
+            Number first = (Number) chart.getData()
+                    .get(0).getData().get(0).getYValue();
+
+            Number second = (Number) chart.getData()
+                    .get(0).getData().get(1).getYValue();
+
+            Number third = (Number) chart.getData()
+                    .get(0).getData().get(2).getYValue();
+
+            assertEquals(2.0, first.doubleValue(), 0.001);
+            assertEquals(1.0, second.doubleValue(), 0.001);
+            assertEquals(5.0, third.doubleValue(), 0.001);
+        });
+    }
+
+    @Test
+    public void testHourlyWeatherIndicators()
+            throws Exception {
+
+        onFx(() -> {
+            HourlyWeather observation = new HourlyWeather(
+                    Instant.parse("2026-02-01T10:00:00Z"),
+                    8.0,
+                    1.5,
+                    18.0,
+                    75.0
+            );
+
+            ViewWeatherHistoryOutputData output =
+                    new ViewWeatherHistoryOutputData(
+                            LONDON,
+                            WeatherTimeRange.ONE_DAY,
+                            List.of(),
+                            List.of(observation)
+                    );
+
+            LineChart<?, ?> wind = (LineChart<?, ?>)
+                    WeatherChartFactory.createChart(
+                            output, "Wind Speed");
+
+            LineChart<?, ?> humidity = (LineChart<?, ?>)
+                    WeatherChartFactory.createChart(
+                            output, "Humidity");
+
+            BarChart<?, ?> rainfall = (BarChart<?, ?>)
+                    WeatherChartFactory.createChart(
+                            output, "Rainfall");
+
+            Number windValue = (Number) wind.getData()
+                    .get(0).getData().get(0).getYValue();
+
+            Number humidityValue = (Number) humidity.getData()
+                    .get(0).getData().get(0).getYValue();
+
+            Number rainfallValue = (Number) rainfall.getData()
+                    .get(0).getData().get(0).getYValue();
+
+            assertEquals(18.0, windValue.doubleValue(), 0.001);
+            assertEquals(75.0, humidityValue.doubleValue(), 0.001);
+            assertEquals(1.5, rainfallValue.doubleValue(), 0.001);
+        });
+    }
+
+    @Test
+    public void testAllIndicatorsHandleEmptyData()
+            throws Exception {
+
+        onFx(() -> {
+            ViewWeatherHistoryOutputData empty =
+                    new ViewWeatherHistoryOutputData(
+                            LONDON,
+                            WeatherTimeRange.ONE_MONTH,
+                            List.of(),
+                            List.of()
+                    );
+
+            for (String indicator : List.of(
+                    "Temperature",
+                    "Rainfall",
+                    "Wind Speed",
+                    "Humidity")) {
+
+                Node chart = WeatherChartFactory.createChart(
+                        empty,
+                        indicator
+                );
+
+                assertTrue(
+                        indicator + " should show a placeholder",
+                        chart instanceof Label
+                );
+            }
+        });
+    }
 }
