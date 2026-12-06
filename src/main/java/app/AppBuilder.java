@@ -40,7 +40,6 @@ import java.util.stream.Collectors;
 
 import view.WeatherView;
 
-
 import entity.WeatherLocation;
 import entity.WeatherTimeRange;
 
@@ -58,6 +57,8 @@ import javafx.scene.control.Label;
 import java.time.Clock;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+
+import view.WeatherChartFactory;
 
 public class AppBuilder {
     private String ticker = "ZW=F";
@@ -243,6 +244,7 @@ public class AppBuilder {
                         () -> showWeatherMessage.accept(
                                 "Loading historical weather..."
                         ),
+
                         result -> {
                             int count = result.getRange().usesHourlyData()
                                     ? result.getHourlyWeather().size()
@@ -250,16 +252,11 @@ public class AppBuilder {
 
                             if (count == 0) {
                                 showWeatherMessage.accept(
-                                        "No observations available "
-                                                + "for this period."
+                                        "No observations available for this period."
                                 );
                             } else {
-                                showWeatherMessage.accept(
-                                        "Loaded " + count
-                                                + " weather observations for "
-                                                + result.getLocation().getName()
-                                                + " (" + result.getRange().getLabel()
-                                                + ")"
+                                weatherView.setChart(
+                                        WeatherChartFactory.createTemperatureChart(result)
                                 );
                             }
                         },

@@ -129,3 +129,89 @@
     -fx-background-color: #087709;
     -fx-text-fill: #ffffff;
 }
+
+/* WEATHER DATA CHARTS */
+
+.weather-data-chart {
+    -fx-background-color: #000000;
+    -fx-padding: 10 5 5 0;
+}
+
+.weather-data-chart .chart-content {
+    -fx-background-color: transparent;
+}
+
+.weather-data-chart .chart-plot-background {
+    -fx-background-color: #000000;
+}
+
+/* GRIDLINES */
+
+.weather-data-chart .chart-horizontal-grid-lines {
+    -fx-stroke: #353535;
+    -fx-stroke-width: 1;
+}
+
+.weather-data-chart .chart-vertical-grid-lines {
+    -fx-stroke: #252525;
+}
+
+.weather-data-chart .chart-alternative-row-fill,
+.weather-data-chart .chart-alternative-column-fill {
+    -fx-fill: transparent;
+}
+
+.weather-data-chart .chart-horizontal-zero-line,
+.weather-data-chart .chart-vertical-zero-line {
+    -fx-stroke: #666666;
+}
+
+/* AXES */
+
+.weather-data-chart .axis {
+    -fx-tick-label-fill: #cccccc;
+    -fx-font-size: 11px;
+}
+
+.weather-data-chart .axis-label {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 12px;
+}
+
+.weather-data-chart .axis-tick-mark,
+.weather-data-chart .axis-minor-tick-mark {
+    -fx-stroke: #888888;
+}
+
+/* LEGEND */
+
+.weather-data-chart .chart-legend {
+    -fx-background-color: #000000;
+    -fx-padding: 8;
+}
+
+.weather-data-chart .chart-legend-item {
+    -fx-text-fill: #ffffff;
+}
+
+/* TEMPERATURE LINES */
+
+.weather-temperature-chart .default-color0.chart-series-line {
+    -fx-stroke: #2584ff;
+    -fx-stroke-width: 2;
+}
+
+.weather-temperature-chart .default-color1.chart-series-line {
+    -fx-stroke: #ffa726;
+    -fx-stroke-width: 2;
+}
+
+/* LEGEND COLORS */
+
+.weather-temperature-chart .default-color0.chart-line-symbol {
+    -fx-background-color: #2584ff;
+}
+
+.weather-temperature-chart .default-color1.chart-line-symbol {
+    -fx-background-color: #ffa726;
+}

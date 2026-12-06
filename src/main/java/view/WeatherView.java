@@ -30,6 +30,8 @@ public final class WeatherView extends BorderPane {
     private final ListView<String> indicators = new ListView<>();
 
     private final Label title = new Label("WEATHER HISTORY");
+    private final Label subtitle = new Label(
+            "Select a city to view historical weather data");
     private final StackPane chartHost = new StackPane();
 
     private Consumer<String> searchHandler = query -> {};
@@ -92,6 +94,8 @@ public final class WeatherView extends BorderPane {
                         cityResults.setVisible(false);
                         title.setText(
                                 city.getName() + " — WEATHER HISTORY");
+                        subtitle.setText(
+                                "Historical weather data · " + city.getCountry());
                         cityHandler.accept(city);
                     }
                 });
@@ -140,8 +144,6 @@ public final class WeatherView extends BorderPane {
 
         title.getStyleClass().add("weather-chart-title");
 
-        Label subtitle = new Label(
-                "Select a city to view historical weather data");
         subtitle.getStyleClass().add("weather-chart-subtitle");
 
         Label placeholder = new Label(
