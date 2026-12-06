@@ -1,5 +1,15 @@
 package app;
 
+import data_access.JavaHttpTextClient;
+import data_access.OpenMeteoGeocodingDataAccessObject;
+import data_access.OpenMeteoGeocodingParser;
+
+import interface_adapter.search_weather_locations.SearchWeatherLocationsController;
+import interface_adapter.search_weather_locations.SearchWeatherLocationsPresenter;
+import interface_adapter.search_weather_locations.SearchWeatherLocationsViewModel;
+
+import use_case.search_weather_locations.SearchWeatherLocationsInteractor;
+
 import data_access.CachedCommodityMarketDataAccessObject;
 import data_access.DatabentoCommodityMarketDataAccessObject;
 import data_access.DatabentoHttpClient;
@@ -140,6 +150,43 @@ public class AppBuilder {
             showWatchlistError("Could not load your saved commodities.");
         }
 
+        WeatherView weatherView = new WeatherView();
+
+        SearchWeatherLocationsViewModel searchViewModel =
+                new SearchWeatherLocationsViewModel();
+
+        SearchWeatherLocationsPresenter searchPresenter =
+                new SearchWeatherLocationsPresenter(
+                        searchViewModel
+                );
+
+        SearchWeatherLocationsInteractor searchInteractor =
+                new SearchWeatherLocationsInteractor(
+                        new OpenMeteoGeocodingDataAccessObject(
+                                new JavaHttpTextClient(),
+                                new OpenMeteoGeocodingParser()
+                        ),
+                        searchPresenter
+                );
+
+        SearchWeatherLocationsController searchController =
+                new SearchWeatherLocationsController(
+                        searchInteractor
+                );
+
+        SearchWeatherLocationsRequestHandler searchHandler =
+                new SearchWeatherLocationsRequestHandler(
+                        searchController,
+                        searchViewModel,
+                        weatherView::setSearchResults,
+                        error -> {
+                            weatherView.setSearchResults(List.of());
+                            System.err.println(error);
+                        }
+                );
+
+        weatherView.setOnSearch(searchHandler::search);
+
         ViewManager manager = new ViewManager();
         manager.addView("Prices", prices);
         manager.addView("Watchlist", watchlist);
@@ -147,7 +194,7 @@ public class AppBuilder {
         manager.addView("Map", new MapView());
         manager.addView("Backtest", new BacktestView());
         manager.showView("Prices");
-        manager.addView("Weather", new WeatherView());
+        manager.addView("Weather", weatherView);
 
         prices.setListPlaceholder("Loading commodity prices...");
 
