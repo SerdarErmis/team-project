@@ -28,6 +28,8 @@ import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
 
+import view.WeatherView;
+
 public class AppBuilder {
     private String ticker = "ZW=F";
     private String period = "1m";
@@ -145,6 +147,7 @@ public class AppBuilder {
         manager.addView("Map", new MapView());
         manager.addView("Backtest", new BacktestView());
         manager.showView("Prices");
+        manager.addView("Weather", new WeatherView());
 
         prices.setListPlaceholder("Loading commodity prices...");
 

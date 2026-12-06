@@ -38,7 +38,7 @@ public class MainLayoutView extends BorderPane {
         HBox tabs = new HBox(6);
 
         for (String page : new String[]{
-                "Prices", "Map", "Backtest", "Watchlist"
+                "Prices", "Map", "Backtest", "Weather", "Watchlist"
         }) {
             ToggleButton button = new ToggleButton(page);
 

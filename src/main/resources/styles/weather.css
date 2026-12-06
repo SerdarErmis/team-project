@@ -1,0 +1,131 @@
+/* WEATHER SCREEN */
+
+.weather-view {
+    -fx-background-color: #000000;
+}
+
+/* LEFT SIDEBAR */
+
+.weather-sidebar {
+    -fx-background-color: #000000;
+    -fx-border-color: #666666;
+    -fx-border-width: 0 1 0 0;
+}
+
+.weather-section-heading {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+/* CITY SEARCH */
+
+.weather-search {
+    -fx-background-color: #000000;
+    -fx-background-radius: 0;
+    -fx-background-insets: 0;
+
+    -fx-border-color: #ffffff;
+    -fx-border-width: 1;
+    -fx-border-radius: 0;
+
+    -fx-text-fill: #ffffff;
+    -fx-prompt-text-fill: #888888;
+
+    -fx-font-size: 14px;
+    -fx-padding: 10 12;
+}
+
+.weather-search:focused {
+    -fx-border-color: #50c600;
+}
+
+/* CITY RESULTS AND WEATHER INDICATORS */
+
+.weather-sidebar .list-view {
+    -fx-background-color: #000000;
+    -fx-control-inner-background: #000000;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+
+    -fx-border-color: #ffffff;
+    -fx-border-width: 1;
+}
+
+.weather-sidebar .list-cell {
+    -fx-background-color: #000000;
+    -fx-text-fill: #ffffff;
+
+    -fx-font-size: 14px;
+    -fx-padding: 10 12;
+
+    -fx-border-color: #555555;
+    -fx-border-width: 0 0 1 0;
+}
+
+.weather-sidebar .list-cell:filled:hover {
+    -fx-background-color: #222222;
+}
+
+.weather-sidebar .list-cell:filled:selected {
+    -fx-background-color: #087709;
+    -fx-text-fill: #ffffff;
+}
+
+.weather-sidebar .list-cell:empty {
+    -fx-background-color: #000000;
+    -fx-border-color: transparent;
+}
+
+/* RIGHT CHART PANEL */
+
+.weather-chart-panel {
+    -fx-background-color: #000000;
+}
+
+.weather-chart-title {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
+
+.weather-chart-subtitle {
+    -fx-text-fill: #aaaaaa;
+    -fx-font-size: 13px;
+}
+
+.weather-chart-host {
+    -fx-background-color: #000000;
+}
+
+.weather-placeholder {
+    -fx-text-fill: #888888;
+    -fx-font-size: 16px;
+}
+
+/* TIME RANGE BUTTONS */
+
+.weather-range-button {
+    -fx-background-color: #000000;
+    -fx-background-radius: 0;
+
+    -fx-border-color: #ffffff;
+    -fx-border-width: 1;
+    -fx-border-radius: 0;
+
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+
+    -fx-padding: 9 16;
+    -fx-cursor: hand;
+}
+
+.weather-range-button:hover {
+    -fx-background-color: #222222;
+}
+
+.weather-range-button:selected {
+    -fx-background-color: #087709;
+    -fx-text-fill: #ffffff;
+}
