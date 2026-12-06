@@ -1,66 +1,27 @@
 package app;
 
-import data_access.JavaHttpTextClient;
-import data_access.OpenMeteoGeocodingDataAccessObject;
-import data_access.OpenMeteoGeocodingParser;
-
-import interface_adapter.search_weather_locations.SearchWeatherLocationsController;
-import interface_adapter.search_weather_locations.SearchWeatherLocationsPresenter;
-import interface_adapter.search_weather_locations.SearchWeatherLocationsViewModel;
-
-import use_case.search_weather_locations.SearchWeatherLocationsInteractor;
-
-import data_access.CachedCommodityMarketDataAccessObject;
-import data_access.DatabentoCommodityMarketDataAccessObject;
-import data_access.DatabentoHttpClient;
-import data_access.DatabentoPriceParser;
-import data_access.DemoCommodityMarketData;
-import data_access.WatchlistPreferences;
+import data_access.*;
 import entity.CommodityCatalog;
 import entity.CommodityDefinition;
 import interface_adapter.load_commodity_quotes.LoadCommodityQuotesViewModel;
 import interface_adapter.price_history.PriceHistoryViewModel;
+import interface_adapter.search_weather_locations.SearchWeatherLocationsController;
+import interface_adapter.search_weather_locations.SearchWeatherLocationsPresenter;
+import interface_adapter.search_weather_locations.SearchWeatherLocationsViewModel;
+import interface_adapter.view_weather_history.ViewWeatherHistoryController;
+import interface_adapter.view_weather_history.ViewWeatherHistoryPresenter;
+import interface_adapter.view_weather_history.ViewWeatherHistoryViewModel;
 import javafx.scene.control.Alert;
 import use_case.market_data.CommodityMarketDataAccessInterface;
-import view.BacktestView;
-import view.CommodityQuotesViewBinder;
-import view.GraphView;
-import view.MainLayoutView;
-import view.MapView;
-import view.PriceHistoryViewBinder;
-import view.PricesView;
-import view.ViewManager;
-import view.WatchlistView;
+import use_case.search_weather_locations.SearchWeatherLocationsInteractor;
+import use_case.view_weather_history.ViewWeatherHistoryInteractor;
+import view.*;
 
 import java.time.Clock;
 import java.util.List;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
-
-import view.WeatherView;
-
-import entity.WeatherLocation;
-import entity.WeatherTimeRange;
-
-import data_access.OpenMeteoWeatherHistoryDataAccessObject;
-import data_access.OpenMeteoWeatherHistoryParser;
-
-import interface_adapter.view_weather_history.ViewWeatherHistoryController;
-import interface_adapter.view_weather_history.ViewWeatherHistoryPresenter;
-import interface_adapter.view_weather_history.ViewWeatherHistoryViewModel;
-
-import use_case.view_weather_history.ViewWeatherHistoryInteractor;
-
-import javafx.scene.control.Label;
-
-import java.time.Clock;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
-
-import view.WeatherChartFactory;
-
-import use_case.view_weather_history.ViewWeatherHistoryOutputData;
 
 public class AppBuilder {
     private String ticker = "ZW=F";
@@ -232,97 +193,21 @@ public class AppBuilder {
                         weatherHistoryInteractor
                 );
 
-// Temporary display while chart rendering is not implemented.
-        Consumer<String> showWeatherMessage = message -> {
-            Label label = new Label(message);
-            label.getStyleClass().add("weather-placeholder");
-            weatherView.setChart(label);
-        };
-
-        AtomicReference<ViewWeatherHistoryOutputData> latestWeatherHistory =
-                new AtomicReference<>();
-
-        AtomicReference<String> selectedWeatherIndicator =
-                new AtomicReference<>("Temperature");
-
-        Consumer<ViewWeatherHistoryOutputData> showWeatherChart =
-                result -> weatherView.setChart(
-                        WeatherChartFactory.createChart(
-                                result,
-                                selectedWeatherIndicator.get()
-                        )
-                );
+        WeatherViewBinder weatherBinder =
+                new WeatherViewBinder(weatherView);
 
         ViewWeatherHistoryRequestHandler weatherHistoryHandler =
                 new ViewWeatherHistoryRequestHandler(
                         weatherHistoryController,
                         weatherHistoryViewModel,
-                        () -> {
-                            latestWeatherHistory.set(null);
-
-                            showWeatherMessage.accept(
-                                    "Loading historical weather..."
-                            );
-                        },
-                        result -> {
-                            latestWeatherHistory.set(result);
-
-                            int count = result.getRange().usesHourlyData()
-                                    ? result.getHourlyWeather().size()
-                                    : result.getDailyWeather().size();
-
-                            if (count == 0) {
-                                showWeatherMessage.accept(
-                                        "No observations available "
-                                                + "for this period."
-                                );
-                            } else {
-                                showWeatherChart.accept(result);
-                            }
-                        },
-                        error -> {
-                            latestWeatherHistory.set(null);
-                            showWeatherMessage.accept(error);
-                        }
+                        weatherBinder::showLoading,
+                        weatherBinder::showHistory,
+                        weatherBinder::showError
                 );
 
-        AtomicReference<WeatherLocation> selectedWeatherCity =
-                new AtomicReference<>();
-
-        AtomicReference<WeatherTimeRange> selectedWeatherRange =
-                new AtomicReference<>(WeatherTimeRange.ONE_MONTH);
-
-        weatherView.setOnCitySelected(city -> {
-            latestWeatherHistory.set(null);
-            selectedWeatherCity.set(city);
-
-            weatherHistoryHandler.loadHistory(
-                    city,
-                    selectedWeatherRange.get()
-            );
-        });
-
-        weatherView.setOnRangeSelected(range -> {
-            selectedWeatherRange.set(range);
-
-            WeatherLocation city = selectedWeatherCity.get();
-
-            if (city != null) {
-                latestWeatherHistory.set(null);
-                weatherHistoryHandler.loadHistory(city, range);
-            }
-        });
-
-        weatherView.setOnIndicatorSelected(indicator -> {
-            selectedWeatherIndicator.set(indicator);
-
-            ViewWeatherHistoryOutputData results =
-                    latestWeatherHistory.get();
-
-            if (results != null) {
-                showWeatherChart.accept(results);
-            }
-        });
+        weatherBinder.setOnHistoryRequested(
+                weatherHistoryHandler::loadHistory
+        );
 
         ViewManager manager = new ViewManager();
         manager.addView("Prices", prices);
