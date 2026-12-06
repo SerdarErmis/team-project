@@ -37,6 +37,29 @@ public final class WeatherChartFactory {
     private WeatherChartFactory() {
     }
 
+    private static LineChart<Number, Number> createLineChart(
+            NumberAxis xAxis,
+            NumberAxis yAxis,
+            String styleClass,
+            boolean showLegend) {
+
+        LineChart<Number, Number> chart =
+                new LineChart<>(xAxis, yAxis);
+
+        chart.setAnimated(false);
+        chart.setCreateSymbols(false);
+        chart.setLegendVisible(showLegend);
+        chart.setHorizontalGridLinesVisible(true);
+        chart.setVerticalGridLinesVisible(false);
+
+        chart.getStyleClass().addAll(
+                "weather-data-chart",
+                styleClass
+        );
+
+        return chart;
+    }
+
     public static Node createChart(
             ViewWeatherHistoryOutputData data,
             String indicator) {
@@ -95,18 +118,11 @@ public final class WeatherChartFactory {
         yAxis.setLabel("Temperature (°C)");
         yAxis.setMinorTickVisible(false);
 
-        LineChart<Number, Number> chart =
-                new LineChart<>(xAxis, yAxis);
-
-        chart.setAnimated(false);
-        chart.setCreateSymbols(false);
-        chart.setLegendVisible(true);
-        chart.setHorizontalGridLinesVisible(true);
-        chart.setVerticalGridLinesVisible(false);
-
-        chart.getStyleClass().addAll(
-                "weather-data-chart",
-                "weather-temperature-chart"
+        LineChart<Number, Number> chart = createLineChart(
+                xAxis,
+                yAxis,
+                "weather-temperature-chart",
+                true
         );
 
         if (hourly) {
@@ -494,18 +510,11 @@ public final class WeatherChartFactory {
         yAxis.setForceZeroInRange(true);
         yAxis.setMinorTickVisible(false);
 
-        LineChart<Number, Number> chart =
-                new LineChart<>(xAxis, yAxis);
-
-        chart.setAnimated(false);
-        chart.setCreateSymbols(false);
-        chart.setLegendVisible(false);
-        chart.setHorizontalGridLinesVisible(true);
-        chart.setVerticalGridLinesVisible(false);
-
-        chart.getStyleClass().addAll(
-                "weather-data-chart",
-                "weather-wind-chart"
+        LineChart<Number, Number> chart = createLineChart(
+                xAxis,
+                yAxis,
+                "weather-wind-chart",
+                false
         );
 
         chart.getData().add(
@@ -555,18 +564,11 @@ public final class WeatherChartFactory {
         yAxis.setLabel("Relative humidity (%)");
         yAxis.setMinorTickVisible(false);
 
-        LineChart<Number, Number> chart =
-                new LineChart<>(xAxis, yAxis);
-
-        chart.setAnimated(false);
-        chart.setCreateSymbols(false);
-        chart.setLegendVisible(false);
-        chart.setHorizontalGridLinesVisible(true);
-        chart.setVerticalGridLinesVisible(false);
-
-        chart.getStyleClass().addAll(
-                "weather-data-chart",
-                "weather-humidity-chart"
+        LineChart<Number, Number> chart = createLineChart(
+                xAxis,
+                yAxis,
+                "weather-humidity-chart",
+                false
         );
 
         chart.getData().add(
