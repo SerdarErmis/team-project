@@ -51,8 +51,20 @@ public class WatchlistViewTest {
 
     @BeforeClass
     public static void startToolkit() {
-        testPreferences = Preferences.userRoot().node("agriberg-watchlist-test-" + UUID.randomUUID());
-        Platform.startup(() -> Platform.setImplicitExit(false));
+        try {
+            Platform.startup(
+                    () -> Platform.setImplicitExit(false)
+            );
+        } catch (IllegalStateException exception) {
+            if (!"Toolkit already initialized".equals(
+                    exception.getMessage())) {
+                throw exception;
+            }
+        }
+
+        testPreferences = Preferences
+                .userNodeForPackage(WatchlistViewTest.class)
+                .node("watchlist-test-" + UUID.randomUUID());
     }
 
     @AfterClass
