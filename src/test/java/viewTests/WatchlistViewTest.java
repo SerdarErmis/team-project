@@ -2,6 +2,9 @@ package viewTests;
 
 import app.AppBuilder;
 import entity.Commodity;
+import entity.WeatherLocation;
+import data_access.CsvWatchlistDataAccessObject;
+import data_access.HttpTextClient;
 import interface_adapter.watchlist.*;
 import interface_adapter.load_commodity_quotes.CommodityQuoteRowState;
 import interface_adapter.load_commodity_quotes.LoadCommodityQuotesViewModel;
@@ -17,6 +20,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
+import org.junit.After;
 import org.junit.BeforeClass;
 
 import org.junit.Test;
@@ -48,6 +52,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class WatchlistViewTest {
     @ClassRule public static TemporaryFolder files = new TemporaryFolder();
     private static Path testFile;
+    private final List<AppBuilder> builders = new ArrayList<>();
+
+    private MainLayoutView buildLayout(AppBuilder builder) {
+        builders.add(builder);
+        return builder.build();
+    }
+
+    @After
+    public void closeWindows() throws Exception {
+        onFx(() -> builders.forEach(AppBuilder::close));
+    }
 
     @BeforeClass
     public static void startToolkit() {
@@ -92,7 +107,7 @@ public class WatchlistViewTest {
         AtomicReference<MainLayoutView> window = new AtomicReference<>();
         CountDownLatch quotesReady = new CountDownLatch(1);
         onFx(() -> {
-            MainLayoutView layout = new AppBuilder(preferences).build();
+            MainLayoutView layout = buildLayout(new AppBuilder(preferences));
             window.set(layout);
             assertTrue(commodityList(openTab(layout, "Watchlist")).getItems().isEmpty());
             Button add = (Button) openTab(layout, "Prices").lookup("#add-to-watchlist");
@@ -126,14 +141,14 @@ public class WatchlistViewTest {
             assertEquals(corn.price, saved.getItems().get(0).price);
             assertArrayEquals(corn.trend, saved.getItems().get(0).trend, 0);
 
-            MainLayoutView reopened = new AppBuilder(preferences).build();
+            MainLayoutView reopened = buildLayout(new AppBuilder(preferences));
             Node page = openTab(reopened, "Watchlist");
             saved = commodityList(page);
             assertEquals("ZC=F", saved.getItems().get(0).ticker);
             saved.getSelectionModel().selectFirst();
             ((Button) page.lookup("#remove-from-watchlist")).fire();
             assertTrue(saved.getItems().isEmpty());
-            assertTrue(commodityList(openTab(new AppBuilder(preferences).build(), "Watchlist")).getItems().isEmpty());
+            assertTrue(commodityList(openTab(buildLayout(new AppBuilder(preferences)), "Watchlist")).getItems().isEmpty());
         });
     }
 
@@ -153,7 +168,7 @@ public class WatchlistViewTest {
         };
         WeatherLocation toronto = new WeatherLocation("Toronto", "Canada", 43.65, -79.38, "America/Toronto");
         onFx(() -> {
-            MainLayoutView layout = new AppBuilder(store, weatherClient).build();
+            MainLayoutView layout = buildLayout(new AppBuilder(store, weatherClient));
             WeatherView weather = (WeatherView) openTab(layout, "Weather");
             Button add = (Button) weather.lookup("#add-city-to-watchlist");
             assertTrue(add.isDisabled());
@@ -163,7 +178,7 @@ public class WatchlistViewTest {
             assertEquals("In Watchlist", add.getText());
             assertTrue(add.isDisabled());
 
-            MainLayoutView reopened = new AppBuilder(new CsvWatchlistDataAccessObject(file), weatherClient).build();
+            MainLayoutView reopened = buildLayout(new AppBuilder(new CsvWatchlistDataAccessObject(file), weatherClient));
             Node watchlist = openTab(reopened, "Watchlist");
             ListView<?> cities = (ListView<?>) watchlist.lookup("#saved-cities");
             assertEquals(1, cities.getItems().size());
@@ -178,13 +193,45 @@ public class WatchlistViewTest {
             assertTrue(cities.getItems().isEmpty());
             assertFalse(opened.lookup("#add-city-to-watchlist").isDisabled());
 
-            MainLayoutView last = new AppBuilder(new CsvWatchlistDataAccessObject(file), weatherClient).build();
+            MainLayoutView last = buildLayout(new AppBuilder(new CsvWatchlistDataAccessObject(file), weatherClient));
             Node page = openTab(last, "Watchlist");
             assertTrue(((ListView<?>) page.lookup("#saved-cities")).getItems().isEmpty());
             assertEquals("ZC=F", commodityList(page).getItems().get(0).ticker);
         });
         assertTrue("Expected weather requests for the selected and restored city",
                 historyRequests.await(5, TimeUnit.SECONDS));
+    }
+
+    @Test
+    public void closingWindowInterruptsAnActiveWeatherRequest() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch interrupted = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        HttpTextClient weatherClient = uri -> {
+            started.countDown();
+            try {
+                release.await();
+            } catch (InterruptedException exception) {
+                interrupted.countDown();
+                throw exception;
+            }
+            return "{}";
+        };
+        FutureTask<Void> windowLifecycle = new FutureTask<>(() -> {
+            try (AppBuilder builder = new AppBuilder(new CsvWatchlistDataAccessObject(testFile), weatherClient)) {
+                WeatherView weather = (WeatherView) openTab(builder.build(), "Weather");
+                weather.selectCity(new WeatherLocation("Toronto", "Canada", 43.65, -79.38, "America/Toronto"));
+                assertTrue("Weather request did not start", started.await(5, TimeUnit.SECONDS));
+            }
+            return null;
+        });
+        try {
+            Platform.runLater(windowLifecycle);
+            windowLifecycle.get(10, TimeUnit.SECONDS);
+            assertTrue("Weather request survived shutdown", interrupted.await(5, TimeUnit.SECONDS));
+        } finally {
+            release.countDown();
+        }
     }
 
     @Test
@@ -208,7 +255,7 @@ public class WatchlistViewTest {
     @Test
     public void navigationDisplaysRegisteredPages() throws Exception {
         onFx(() -> {
-            MainLayoutView layout = new AppBuilder(testFile).build();
+            MainLayoutView layout = buildLayout(new AppBuilder(testFile));
             ViewManager manager = (ViewManager) layout.getCenter();
             assertTrue(manager.getChildren().get(0) instanceof PricesView);
             assertEquals(5, layout.lookupAll(".nav-tab").size());
@@ -237,7 +284,7 @@ public class WatchlistViewTest {
         // First verify the initial loading state.
         onFx(() -> {
             ViewManager manager = (ViewManager)
-                    new AppBuilder(testFile).build().getCenter();
+                    buildLayout(new AppBuilder(testFile)).getCenter();
 
             PricesView page =
                     (PricesView) manager.getChildren().get(0);

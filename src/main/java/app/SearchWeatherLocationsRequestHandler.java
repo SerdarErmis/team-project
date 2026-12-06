@@ -92,6 +92,7 @@ public final class SearchWeatherLocationsRequestHandler {
     }
 
     public void shutdown() {
+        latestRequest.incrementAndGet();
         executor.shutdownNow();
     }
 }

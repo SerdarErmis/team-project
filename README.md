@@ -49,6 +49,10 @@ Bloomberg-inspired desktop app allowing users to explore agricultural commodity 
 4. The user opens the **Watchlist** tab to see their saved commodities, along with each commodity’s latest available closing price, percentage change, and price trend.
 5. The user can search within their watchlist or select a commodity and click **Remove from Watchlist**.
 
+In **Weather**, search for a city, select a result, and click **Add to Watchlist**.
+Under **Watchlist → Cities**, select a saved city and click **View weather** or **Remove city**.
+Cities and commodity tickers persist together in `data/watchlist.csv`. Older ticker-only files are upgraded on the next save.
+
 **Success outcome:** The watchlist reflects the user’s additions and removals and is available the next time they open Agriberg.
 
 ### 2. View a Commodity’s Historical Price Graph

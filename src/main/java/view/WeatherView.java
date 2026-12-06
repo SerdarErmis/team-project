@@ -6,6 +6,7 @@ import entity.WeatherTimeRange;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -24,6 +25,7 @@ import java.util.function.Consumer;
 
 public final class WeatherView extends BorderPane {
 
+    private final Button saveCity = new Button("Add to Watchlist");
     private final TextField citySearch = new TextField();
     private final ListView<WeatherLocation> cityResults =
             new ListView<>();
@@ -67,6 +69,9 @@ public final class WeatherView extends BorderPane {
         citySearch.setOnAction(event ->
                 searchHandler.accept(citySearch.getText().strip()));
 
+        saveCity.setId("add-city-to-watchlist");
+        saveCity.setDisable(true);
+        cityResults.setId("city-search-results");
         cityResults.setPrefHeight(160);
         cityResults.setVisible(false);
         cityResults.managedProperty().bind(
@@ -91,13 +96,7 @@ public final class WeatherView extends BorderPane {
                 .selectedItemProperty()
                 .addListener((observable, oldValue, city) -> {
                     if (city != null) {
-                        cityResults.setVisible(false);
-                        title.setText(
-                                city.getName() + ", " + city.getCountry()
-                        );
-
-                        subtitle.setText("Historical weather data");
-                        cityHandler.accept(city);
+                        selectCity(city);
                     }
                 });
 
@@ -134,6 +133,7 @@ public final class WeatherView extends BorderPane {
                 cityHeading,
                 citySearch,
                 cityResults,
+                saveCity,
                 indicatorHeading,
                 indicators
         );
@@ -189,6 +189,22 @@ public final class WeatherView extends BorderPane {
         );
 
         return panel;
+    }
+
+    public void selectCity(WeatherLocation city) {
+        cityResults.setVisible(false);
+        title.setText(city.getName() + ", " + city.getCountry());
+        subtitle.setText("Historical weather data");
+        cityHandler.accept(city);
+    }
+
+    void setCitySaveState(boolean selected, boolean saved) {
+        saveCity.setText(saved ? "In Watchlist" : "Add to Watchlist");
+        saveCity.setDisable(!selected || saved);
+    }
+
+    void setOnSaveCity(Runnable handler) {
+        saveCity.setOnAction(event -> handler.run());
     }
 
     public void setSearchResults(List<WeatherLocation> locations) {

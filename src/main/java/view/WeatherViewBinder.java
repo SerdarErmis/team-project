@@ -1,6 +1,9 @@
 package view;
 
 import entity.WeatherLocation;
+import entity.WatchlistEntry;
+import java.util.Set;
+import java.util.function.Consumer;
 import entity.WeatherTimeRange;
 
 import javafx.scene.control.Label;
@@ -17,6 +20,7 @@ public final class WeatherViewBinder {
     private final WeatherView weatherView;
 
     private WeatherLocation selectedCity;
+    private Set<WatchlistEntry> savedEntries = Set.of();
     private WeatherTimeRange selectedRange =
             WeatherTimeRange.ONE_MONTH;
     private String selectedIndicator = "Temperature";
@@ -90,8 +94,23 @@ public final class WeatherViewBinder {
         showMessage(Objects.requireNonNull(message));
     }
 
+    public void setOnSaveCity(Consumer<WeatherLocation> handler) {
+        weatherView.setOnSaveCity(() -> handler.accept(selectedCity));
+    }
+
+    void setSavedEntries(Set<WatchlistEntry> entries) {
+        savedEntries = Set.copyOf(entries);
+        updateSaveButton();
+    }
+
+    private void updateSaveButton() {
+        boolean selected = selectedCity != null;
+        weatherView.setCitySaveState(selected, selected && savedEntries.contains(WatchlistEntry.city(selectedCity)));
+    }
+
     private void onCitySelected(WeatherLocation city) {
         selectedCity = Objects.requireNonNull(city);
+        updateSaveButton();
         latestWeatherHistory = null;
 
         requestHistory();
