@@ -40,6 +40,25 @@ import java.util.stream.Collectors;
 
 import view.WeatherView;
 
+
+import entity.WeatherLocation;
+import entity.WeatherTimeRange;
+
+import data_access.OpenMeteoWeatherHistoryDataAccessObject;
+import data_access.OpenMeteoWeatherHistoryParser;
+
+import interface_adapter.view_weather_history.ViewWeatherHistoryController;
+import interface_adapter.view_weather_history.ViewWeatherHistoryPresenter;
+import interface_adapter.view_weather_history.ViewWeatherHistoryViewModel;
+
+import use_case.view_weather_history.ViewWeatherHistoryInteractor;
+
+import javafx.scene.control.Label;
+
+import java.time.Clock;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+
 public class AppBuilder {
     private String ticker = "ZW=F";
     private String period = "1m";
@@ -186,6 +205,91 @@ public class AppBuilder {
                 );
 
         weatherView.setOnSearch(searchHandler::search);
+
+        ViewWeatherHistoryViewModel weatherHistoryViewModel =
+                new ViewWeatherHistoryViewModel();
+
+        ViewWeatherHistoryPresenter weatherHistoryPresenter =
+                new ViewWeatherHistoryPresenter(
+                        weatherHistoryViewModel
+                );
+
+        ViewWeatherHistoryInteractor weatherHistoryInteractor =
+                new ViewWeatherHistoryInteractor(
+                        new OpenMeteoWeatherHistoryDataAccessObject(
+                                new JavaHttpTextClient(),
+                                new OpenMeteoWeatherHistoryParser()
+                        ),
+                        weatherHistoryPresenter,
+                        Clock.systemUTC()
+                );
+
+        ViewWeatherHistoryController weatherHistoryController =
+                new ViewWeatherHistoryController(
+                        weatherHistoryInteractor
+                );
+
+// Temporary display while chart rendering is not implemented.
+        Consumer<String> showWeatherMessage = message -> {
+            Label label = new Label(message);
+            label.getStyleClass().add("weather-placeholder");
+            weatherView.setChart(label);
+        };
+
+        ViewWeatherHistoryRequestHandler weatherHistoryHandler =
+                new ViewWeatherHistoryRequestHandler(
+                        weatherHistoryController,
+                        weatherHistoryViewModel,
+                        () -> showWeatherMessage.accept(
+                                "Loading historical weather..."
+                        ),
+                        result -> {
+                            int count = result.getRange().usesHourlyData()
+                                    ? result.getHourlyWeather().size()
+                                    : result.getDailyWeather().size();
+
+                            if (count == 0) {
+                                showWeatherMessage.accept(
+                                        "No observations available "
+                                                + "for this period."
+                                );
+                            } else {
+                                showWeatherMessage.accept(
+                                        "Loaded " + count
+                                                + " weather observations for "
+                                                + result.getLocation().getName()
+                                                + " (" + result.getRange().getLabel()
+                                                + ")"
+                                );
+                            }
+                        },
+                        showWeatherMessage::accept
+                );
+
+        AtomicReference<WeatherLocation> selectedWeatherCity =
+                new AtomicReference<>();
+
+        AtomicReference<WeatherTimeRange> selectedWeatherRange =
+                new AtomicReference<>(WeatherTimeRange.ONE_MONTH);
+
+        weatherView.setOnCitySelected(city -> {
+            selectedWeatherCity.set(city);
+
+            weatherHistoryHandler.loadHistory(
+                    city,
+                    selectedWeatherRange.get()
+            );
+        });
+
+        weatherView.setOnRangeSelected(range -> {
+            selectedWeatherRange.set(range);
+
+            WeatherLocation city = selectedWeatherCity.get();
+
+            if (city != null) {
+                weatherHistoryHandler.loadHistory(city, range);
+            }
+        });
 
         ViewManager manager = new ViewManager();
         manager.addView("Prices", prices);
