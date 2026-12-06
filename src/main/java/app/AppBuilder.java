@@ -3,13 +3,18 @@ package app;
 import data_access.*;
 import entity.CommodityCatalog;
 import entity.CommodityDefinition;
+import interface_adapter.commodity_map.CommodityMapController;
+import interface_adapter.commodity_map.CommodityMapPresenter;
+import interface_adapter.commodity_map.CommodityMapViewModel;
 import interface_adapter.load_commodity_quotes.LoadCommodityQuotesViewModel;
 import interface_adapter.price_history.PriceHistoryViewModel;
+import javafx.application.Platform;
 import interface_adapter.search_weather_locations.SearchWeatherLocationsController;
 import interface_adapter.search_weather_locations.SearchWeatherLocationsPresenter;
 import interface_adapter.search_weather_locations.SearchWeatherLocationsViewModel;
 import interface_adapter.view_weather_history.ViewWeatherHistoryController;
 import javafx.scene.control.Alert;
+import use_case.commodity_map.CommodityMapInteractor;
 import use_case.market_data.CommodityMarketDataAccessInterface;
 import use_case.search_weather_locations.SearchWeatherLocationsInteractor;
 import use_case.view_weather_history.ViewWeatherHistoryInteractor;
@@ -17,6 +22,7 @@ import view.*;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Map;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
@@ -134,6 +140,12 @@ public class AppBuilder {
             showWatchlistError("Could not load your saved commodities.");
         }
 
+        CommodityMapViewModel commodityMapViewModel = new CommodityMapViewModel();
+        CommodityInfoDataAccessObject commodityInfoDataAccessObject = new CommodityInfoDataAccessObject();
+        CommodityMapPresenter commodityMapPresenter = new CommodityMapPresenter(commodityMapViewModel);
+        CommodityMapInteractor commodityMapInteractor = new CommodityMapInteractor(commodityInfoDataAccessObject, commodityMapPresenter);
+        CommodityMapController commodityMapController = new CommodityMapController(commodityMapInteractor);
+        CommodityMapView commodityMapView = new CommodityMapView(commodityMapViewModel, commodityMapController);
         WeatherView weatherView = new WeatherView();
 
         SearchWeatherLocationsViewModel searchViewModel =
@@ -216,7 +228,8 @@ public class AppBuilder {
         manager.addView("Prices", prices);
         manager.addView("Watchlist", watchlist);
         manager.addView("Graph", new GraphView());
-        manager.addView("Map", new MapView());
+        manager.addView("Map", commodityMapView);
+        loadAvailability(commodityInfoDataAccessObject, commodityMapView);
         manager.addView("Backtest", new BacktestView());
         manager.showView("Prices");
         manager.addView("Weather", weatherView);
@@ -231,6 +244,25 @@ public class AppBuilder {
         quotesHandler.load(commodityIds);
 
         return new MainLayoutView(manager);
+    }
+
+    // Loads which commodities (and years) have data in the background; the map view shows a loading message meanwhile.
+    private static void loadAvailability(CommodityInfoDataAccessObject dao, CommodityMapView mapView) {
+        mapView.showCommoditiesLoading();
+
+        Thread loader = new Thread(() -> {
+            try {
+                Map<String, List<String>> availability = dao.loadAvailability();
+                Platform.runLater(() -> mapView.setAvailability(availability));
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+            } catch (Exception exception) {
+                String message = exception.getMessage() == null ? "" : exception.getMessage();
+                Platform.runLater(() -> mapView.showCommoditiesError(message));
+            }
+        }, "load-commodities");
+        loader.setDaemon(true);
+        loader.start();
     }
 
     private void setSaved(CommodityQuotesViewBinder binder, String ticker, boolean saved) {
