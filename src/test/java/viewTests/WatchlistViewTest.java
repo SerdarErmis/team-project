@@ -54,6 +54,20 @@ public class WatchlistViewTest {
     public static void startToolkit() {
         testFile = files.getRoot().toPath().resolve("watchlist.csv");
         Platform.startup(() -> Platform.setImplicitExit(false));
+        try {
+            Platform.startup(
+                    () -> Platform.setImplicitExit(false)
+            );
+        } catch (IllegalStateException exception) {
+            if (!"Toolkit already initialized".equals(
+                    exception.getMessage())) {
+                throw exception;
+            }
+        }
+
+        testPreferences = Preferences
+                .userNodeForPackage(WatchlistViewTest.class)
+                .node("watchlist-test-" + UUID.randomUUID());
     }
 
 
