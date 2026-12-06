@@ -4,6 +4,22 @@
     -fx-font-family: "Arial";
 }
 
+.content-section {
+    -fx-padding: 10px 16px 16px 16px;
+    -fx-spacing: 8px;
+}
+
+.section-header {
+    -fx-alignment: center-left;
+    -fx-spacing: 8px;
+}
+
+.section-heading {
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
 /* Top bar */
 
 .header {
@@ -28,12 +44,13 @@
     -fx-font-weight: bold;
     -fx-background-radius: 0;
     -fx-border-radius: 0;
-    -fx-cursor: hand;
 }
 
-/* Only the selected tab turns green */
-.nav-tab:selected {
-    -fx-background-color: #0c6006;
+.nav-tab,
+.watchlist-action,
+.range-button {
+    /* stylelint-disable-next-line sonar/declaration-property-value-no-unknown -- JavaFX names this cursor hand. */
+    -fx-cursor: hand;
 }
 
 
@@ -64,45 +81,29 @@
     -fx-padding: 7px 40px 7px 10px;
 }
 
-.search-barv:focused {
-    -fx-border-color: #0c6006;
-}
-
 .search-icon {
     -fx-text-fill: #1c7c09;
     -fx-font-size: 28px;
 }
 
-/* Commodity list */
+/* Commodity rows and plain-text lists */
 
-.commodity-list {
+.commodity-list,
+.text-list {
     -fx-background-color: black;
     -fx-control-inner-background: black;
     -fx-border-color: transparent;
     -fx-padding: 0;
 }
 
-.commodity-list .list-cell {
+.commodity-list .list-cell,
+.text-list .list-cell {
     -fx-background-color: black;
     -fx-padding: 2px 0;
 }
 
-.commodity-list .list-cell:filled:selected {
-    -fx-background-color: black;
-}
-
-.commodity-list .list-cell:filled:selected > .positive-row,
-.commodity-list .list-cell:filled:selected > .negative-row,
-.commodity-list .list-cell:filled:selected > .neutral-row {
-    -fx-border-color: white;
-    -fx-border-width: 0 0 0 3px;
-}
-
-.commodity-list .list-cell:filled:hover {
-    -fx-opacity: 0.85;
-}
-
-.commodity-list .placeholder .label {
+.commodity-list .placeholder .label,
+.text-list .placeholder .label {
     -fx-text-fill: #a0a0a0;
 }
 
@@ -114,14 +115,8 @@
     -fx-background-color: #ff0505;
 }
 
-.row-label {
-    -fx-text-fill: white;
-    -fx-font-size: 15px;
-}
-
-.row-name {
-    -fx-text-fill: white;
-    -fx-font-size: 12px;
+.text-list {
+    -fx-fixed-cell-size: 38px;
 }
 
 .watchlist-action {
@@ -129,7 +124,11 @@
     -fx-text-fill: white;
     -fx-font-weight: bold;
     -fx-padding: 9px 16px;
-    -fx-cursor: hand;
+    -fx-border-color: transparent;
+}
+
+.watchlist-action:hover {
+    -fx-background-color: #0d3f04;
 }
 
 .watchlist-action:disabled {
@@ -156,11 +155,6 @@
     -fx-font-size: 15px;
     -fx-padding: 12px 18px;
     -fx-background-radius: 0;
-    -fx-cursor: hand;
-}
-
-.range-button:selected {
-    -fx-background-color: #0d3f04;
 }
 
 .range-button:hover {
@@ -169,4 +163,63 @@
 
 .neutral-row {
     -fx-background-color: #64717a;
+}
+
+/* stylelint-disable selector-pseudo-class-no-unknown -- JavaFX supplies the selected, focused and filled states. */
+.nav-tab:selected {
+    -fx-background-color: #0c6006;
+}
+
+.range-button:selected {
+    -fx-background-color: #0d3f04;
+}
+
+.search-bar:focused {
+    -fx-border-color: #0c6006;
+}
+
+.watchlist-action:focused {
+    -fx-border-color: white;
+}
+
+.row-label,
+.text-list .list-cell:filled {
+    -fx-text-fill: white;
+    -fx-font-size: 15px;
+}
+
+.text-list .list-cell:filled {
+    -fx-padding: 0 12px;
+    -fx-border-color: transparent transparent #353535 transparent;
+    -fx-border-width: 0 0 1px 3px;
+}
+
+.text-list .list-cell:filled:hover {
+    -fx-background-color: #222222;
+}
+
+.text-list .list-cell:filled:selected {
+    -fx-background-color: #0c6006;
+    -fx-border-color: transparent transparent #353535 white;
+}
+
+.commodity-list .list-cell:filled:hover {
+    -fx-opacity: 0.85;
+}
+
+.commodity-list .list-cell:filled:selected {
+    -fx-background-color: black;
+}
+
+.commodity-list .list-cell:filled:selected > .positive-row,
+.commodity-list .list-cell:filled:selected > .negative-row,
+.commodity-list .list-cell:filled:selected > .neutral-row {
+    -fx-border-color: white;
+    -fx-border-width: 0 0 0 3px;
+}
+/* stylelint-enable selector-pseudo-class-no-unknown */
+
+.row-name {
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
 }
