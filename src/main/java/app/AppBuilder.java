@@ -9,8 +9,6 @@ import interface_adapter.search_weather_locations.SearchWeatherLocationsControll
 import interface_adapter.search_weather_locations.SearchWeatherLocationsPresenter;
 import interface_adapter.search_weather_locations.SearchWeatherLocationsViewModel;
 import interface_adapter.view_weather_history.ViewWeatherHistoryController;
-import interface_adapter.view_weather_history.ViewWeatherHistoryPresenter;
-import interface_adapter.view_weather_history.ViewWeatherHistoryViewModel;
 import javafx.scene.control.Alert;
 import use_case.market_data.CommodityMarketDataAccessInterface;
 import use_case.search_weather_locations.SearchWeatherLocationsInteractor;
@@ -22,6 +20,9 @@ import java.util.List;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
+
+import interface_adapter.view_weather_history.ViewWeatherHistoryPresenter;
+import interface_adapter.view_weather_history.ViewWeatherHistoryViewModel;
 
 public class AppBuilder {
     private String ticker = "ZW=F";
@@ -170,21 +171,12 @@ public class AppBuilder {
 
         weatherView.setOnSearch(searchHandler::search);
 
-        ViewWeatherHistoryViewModel weatherHistoryViewModel =
-                new ViewWeatherHistoryViewModel();
-
-        ViewWeatherHistoryPresenter weatherHistoryPresenter =
-                new ViewWeatherHistoryPresenter(
-                        weatherHistoryViewModel
-                );
-
         ViewWeatherHistoryInteractor weatherHistoryInteractor =
                 new ViewWeatherHistoryInteractor(
                         new OpenMeteoWeatherHistoryDataAccessObject(
                                 new JavaHttpTextClient(),
                                 new OpenMeteoWeatherHistoryParser()
                         ),
-                        weatherHistoryPresenter,
                         Clock.systemUTC()
                 );
 
@@ -193,15 +185,26 @@ public class AppBuilder {
                         weatherHistoryInteractor
                 );
 
+                ViewWeatherHistoryViewModel weatherHistoryViewModel =
+                new ViewWeatherHistoryViewModel();
+
+        ViewWeatherHistoryPresenter weatherHistoryPresenter =
+                new ViewWeatherHistoryPresenter(
+                        weatherHistoryViewModel
+                );
+
         WeatherViewBinder weatherBinder =
                 new WeatherViewBinder(weatherView);
+
+        weatherBinder.bindHistoryViewModel(
+                weatherHistoryViewModel
+        );
 
         ViewWeatherHistoryRequestHandler weatherHistoryHandler =
                 new ViewWeatherHistoryRequestHandler(
                         weatherHistoryController,
-                        weatherHistoryViewModel,
                         weatherBinder::showLoading,
-                        weatherBinder::showHistory,
+                        weatherHistoryPresenter::present,
                         weatherBinder::showError
                 );
 

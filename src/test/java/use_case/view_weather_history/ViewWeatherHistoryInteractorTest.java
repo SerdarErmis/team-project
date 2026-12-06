@@ -81,14 +81,11 @@ public class ViewWeatherHistoryInteractorTest {
                 new AtomicReference<>();
 
         ViewWeatherHistoryInteractor interactor =
-                new ViewWeatherHistoryInteractor(
-                        gateway,
-                        result::set,
-                        clock
-                );
+                new ViewWeatherHistoryInteractor(gateway, clock);
 
         interactor.execute(
-                new ViewWeatherHistoryInputData(location, range)
+                new ViewWeatherHistoryInputData(location, range),
+                result::set
         );
 
         assertNotNull(result.get());

@@ -5,7 +5,6 @@ import entity.WeatherLocation;
 import entity.WeatherTimeRange;
 
 import interface_adapter.view_weather_history.ViewWeatherHistoryController;
-import interface_adapter.view_weather_history.ViewWeatherHistoryViewModel;
 
 import org.junit.Test;
 
@@ -23,7 +22,15 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.*;
 
+import use_case.view_weather_history.ViewWeatherHistoryRequestInputBoundary;
+
 public class ViewWeatherHistoryRequestHandlerTest {
+
+    private static ViewWeatherHistoryController createController(
+            ViewWeatherHistoryRequestInputBoundary requestInteractor) {
+
+        return new ViewWeatherHistoryController(requestInteractor);
+    }
 
     private static WeatherLocation location(String city) {
         return new WeatherLocation(
@@ -39,23 +46,22 @@ public class ViewWeatherHistoryRequestHandlerTest {
     public void testSuccessfulWeatherLoad()
             throws InterruptedException {
 
-        ViewWeatherHistoryViewModel viewModel =
-                new ViewWeatherHistoryViewModel();
-
         DailyWeather observation = new DailyWeather(
                 LocalDate.of(2026, 10, 1),
                 23.3, 16.5, 2.5, 28.3, 65.0
         );
 
         ViewWeatherHistoryController controller =
-                new ViewWeatherHistoryController(input -> {
-                    viewModel.setResults(
-                            input.getLocation(),
-                            input.getRange(),
-                            List.of(observation),
-                            List.of()
-                    );
-                });
+                createController((input, outputBoundary) ->
+                        outputBoundary.present(
+                                new ViewWeatherHistoryOutputData(
+                                        input.getLocation(),
+                                        input.getRange(),
+                                        List.of(observation),
+                                        List.of()
+                                )
+                        )
+                );
 
         AtomicInteger loadingCount = new AtomicInteger();
 
@@ -70,7 +76,6 @@ public class ViewWeatherHistoryRequestHandlerTest {
         ViewWeatherHistoryRequestHandler handler =
                 new ViewWeatherHistoryRequestHandler(
                         controller,
-                        viewModel,
                         loadingCount::incrementAndGet,
                         result -> {
                             received.set(result);
@@ -128,11 +133,8 @@ public class ViewWeatherHistoryRequestHandlerTest {
     public void testWeatherLoadError()
             throws InterruptedException {
 
-        ViewWeatherHistoryViewModel viewModel =
-                new ViewWeatherHistoryViewModel();
-
         ViewWeatherHistoryController controller =
-                new ViewWeatherHistoryController(input -> {
+                createController((input, outputBoundary) -> {
                     throw new IllegalStateException(
                             "Simulated API failure"
                     );
@@ -146,7 +148,6 @@ public class ViewWeatherHistoryRequestHandlerTest {
         ViewWeatherHistoryRequestHandler handler =
                 new ViewWeatherHistoryRequestHandler(
                         controller,
-                        viewModel,
                         () -> {},
                         result -> fail(
                                 "Results should not be delivered"
@@ -180,18 +181,17 @@ public class ViewWeatherHistoryRequestHandlerTest {
     public void testOutdatedWeatherResultsAreIgnored()
             throws InterruptedException {
 
-        ViewWeatherHistoryViewModel viewModel =
-                new ViewWeatherHistoryViewModel();
-
         ViewWeatherHistoryController controller =
-                new ViewWeatherHistoryController(input -> {
-                    viewModel.setResults(
-                            input.getLocation(),
-                            input.getRange(),
-                            List.of(),
-                            List.of()
-                    );
-                });
+                createController((input, outputBoundary) ->
+                        outputBoundary.present(
+                                new ViewWeatherHistoryOutputData(
+                                        input.getLocation(),
+                                        input.getRange(),
+                                        List.of(),
+                                        List.of()
+                                )
+                        )
+                );
 
         BlockingQueue<Runnable> pendingUiUpdates =
                 new LinkedBlockingQueue<>();
@@ -202,7 +202,6 @@ public class ViewWeatherHistoryRequestHandlerTest {
         ViewWeatherHistoryRequestHandler handler =
                 new ViewWeatherHistoryRequestHandler(
                         controller,
-                        viewModel,
                         loadingCount::incrementAndGet,
                         result -> displayedCities.add(
                                 result.getLocation().getName()

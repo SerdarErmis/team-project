@@ -1,3 +1,4 @@
+
 package use_case.view_weather_history;
 
 import entity.DailyWeather;
@@ -13,25 +14,26 @@ import java.util.List;
 import java.util.Objects;
 
 public final class ViewWeatherHistoryInteractor
-        implements ViewWeatherHistoryInputBoundary {
+        implements ViewWeatherHistoryRequestInputBoundary {
 
     private final ViewWeatherHistoryDataAccessInterface dataAccess;
-    private final ViewWeatherHistoryOutputBoundary presenter;
     private final Clock clock;
 
     public ViewWeatherHistoryInteractor(
             ViewWeatherHistoryDataAccessInterface dataAccess,
-            ViewWeatherHistoryOutputBoundary presenter,
             Clock clock) {
 
         this.dataAccess = Objects.requireNonNull(dataAccess);
-        this.presenter = Objects.requireNonNull(presenter);
         this.clock = Objects.requireNonNull(clock);
     }
 
     @Override
-    public void execute(ViewWeatherHistoryInputData inputData) {
+    public void execute(
+            ViewWeatherHistoryInputData inputData,
+            ViewWeatherHistoryOutputBoundary outputBoundary) {
+
         Objects.requireNonNull(inputData);
+        Objects.requireNonNull(outputBoundary);
 
         WeatherLocation location = inputData.getLocation();
         WeatherTimeRange range = inputData.getRange();
@@ -56,7 +58,7 @@ public final class ViewWeatherHistoryInteractor
                             endExclusive
                     );
 
-            presenter.present(
+            outputBoundary.present(
                     new ViewWeatherHistoryOutputData(
                             location,
                             range,
@@ -79,7 +81,7 @@ public final class ViewWeatherHistoryInteractor
                         endInclusive
                 );
 
-        presenter.present(
+        outputBoundary.present(
                 new ViewWeatherHistoryOutputData(
                         location,
                         range,

@@ -10,6 +10,8 @@ import use_case.view_weather_history.ViewWeatherHistoryOutputData;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 
+import interface_adapter.view_weather_history.ViewWeatherHistoryViewModel;
+
 public final class WeatherViewBinder {
 
     private final WeatherView weatherView;
@@ -32,6 +34,28 @@ public final class WeatherViewBinder {
         weatherView.setOnIndicatorSelected(
                 this::onIndicatorSelected
         );
+    }
+
+    public void bindHistoryViewModel(
+            ViewWeatherHistoryViewModel viewModel) {
+
+        Objects.requireNonNull(viewModel);
+
+        viewModel.addPropertyChangeListener(event -> {
+            if (!"weatherHistory".equals(event.getPropertyName())) {
+                return;
+            }
+
+            ViewWeatherHistoryOutputData data =
+                    new ViewWeatherHistoryOutputData(
+                            viewModel.getLocation(),
+                            viewModel.getRange(),
+                            viewModel.getDailyWeather(),
+                            viewModel.getHourlyWeather()
+                    );
+
+            showHistory(data);
+        });
     }
 
     public void setOnHistoryRequested(

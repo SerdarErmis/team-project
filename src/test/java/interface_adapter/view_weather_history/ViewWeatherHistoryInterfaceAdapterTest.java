@@ -19,6 +19,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.*;
 
+import use_case.view_weather_history.ViewWeatherHistoryOutputBoundary;
+
 public class ViewWeatherHistoryInterfaceAdapterTest {
 
     private static WeatherLocation wichita() {
@@ -33,25 +35,42 @@ public class ViewWeatherHistoryInterfaceAdapterTest {
 
     @Test
     public void testControllerForwardsRequest() {
+
         AtomicReference<ViewWeatherHistoryInputData> received =
                 new AtomicReference<>();
 
+        AtomicReference<ViewWeatherHistoryOutputBoundary>
+                receivedBoundary = new AtomicReference<>();
+
         ViewWeatherHistoryController controller =
-                new ViewWeatherHistoryController(received::set);
+                new ViewWeatherHistoryController(
+                        (input, outputBoundary) -> {
+                            received.set(input);
+                            receivedBoundary.set(outputBoundary);
+                        }
+                );
+
 
         WeatherLocation location = wichita();
 
+        ViewWeatherHistoryOutputBoundary callback =
+                output -> {};
+
         controller.loadHistory(
                 location,
-                WeatherTimeRange.ONE_YEAR
+                WeatherTimeRange.ONE_YEAR,
+                callback
         );
 
         assertNotNull(received.get());
         assertSame(location, received.get().getLocation());
+
         assertEquals(
                 WeatherTimeRange.ONE_YEAR,
                 received.get().getRange()
         );
+
+        assertSame(callback, receivedBoundary.get());
     }
 
     @Test

@@ -29,6 +29,9 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.*;
 
+import interface_adapter.view_weather_history.ViewWeatherHistoryPresenter;
+import interface_adapter.view_weather_history.ViewWeatherHistoryViewModel;
+
 public class WeatherViewBinderTest {
 
     private static final WeatherLocation LONDON =
@@ -185,6 +188,67 @@ public class WeatherViewBinderTest {
             );
 
             assertEquals(initialRequests, requests.size());
+        });
+    }
+
+    @Test
+    public void testPresenterUpdatesChartThroughViewModel()
+            throws Exception {
+
+        onFx(() -> {
+            WeatherView view = new WeatherView();
+            WeatherViewBinder binder = new WeatherViewBinder(view);
+
+            ViewWeatherHistoryViewModel viewModel =
+                    new ViewWeatherHistoryViewModel();
+
+            ViewWeatherHistoryPresenter presenter =
+                    new ViewWeatherHistoryPresenter(viewModel);
+
+            binder.bindHistoryViewModel(viewModel);
+
+            DailyWeather observation = new DailyWeather(
+                    LocalDate.of(2026, 10, 1),
+                    20.0,
+                    10.0,
+                    5.0,
+                    25.0,
+                    70.0
+            );
+
+            presenter.present(new ViewWeatherHistoryOutputData(
+                    LONDON,
+                    WeatherTimeRange.ONE_MONTH,
+                    List.of(observation),
+                    List.of()
+            ));
+
+            VBox panel = (VBox) view.getCenter();
+
+            StackPane chartHost =
+                    (StackPane) panel.getChildren().get(2);
+
+            // The Presenter updated the ViewModel,
+            // which notified the Binder.
+            assertTrue(
+                    chartHost.getChildren().get(0)
+                            instanceof LineChart
+            );
+
+            // Switching indicators reuses the loaded data.
+            ListView<?> indicators = indicatorList(view);
+
+            int rainfallIndex =
+                    indicators.getItems().indexOf("Rainfall");
+
+            assertTrue(rainfallIndex >= 0);
+
+            indicators.getSelectionModel().select(rainfallIndex);
+
+            assertTrue(
+                    chartHost.getChildren().get(0)
+                            instanceof BarChart
+            );
         });
     }
 }
