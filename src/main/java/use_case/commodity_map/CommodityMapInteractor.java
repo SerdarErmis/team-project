@@ -1,28 +1,37 @@
 package use_case.commodity_map;
 
 import entity.CommodityInfo;
-import interface_adapter.commodity_map.CommodityMapPresenter;
 
 import java.io.IOException;
 import java.util.Optional;
 
 public class CommodityMapInteractor implements CommodityMapInputBoundary {
     private final CommodityMapDataAccessInterface mapDAO;
-    private final CommodityMapPresenter presenter;
+    private final CommodityMapOutputBoundary presenter;
 
-    public CommodityMapInteractor(CommodityMapDataAccessInterface mapDAO, CommodityMapPresenter presenter) {
+    public CommodityMapInteractor(CommodityMapDataAccessInterface mapDAO, CommodityMapOutputBoundary presenter) {
         this.mapDAO = mapDAO;
         this.presenter = presenter;
     }
 
     @Override
     public void execute(CommodityMapInputData input) throws IOException, InterruptedException {
-        String commodity = input.getCommodityName();
-        Optional<CommodityInfo> info = mapDAO.getCommodityInfo("USA", commodity, "2023");
-        if (info.isPresent()) {
-            presenter.prepareSuccessView(new CommodityMapOutputData(info.get().getProduction()));
+        if (input.getCommodityName() == null || input.getYear() == null) {
+            presenter.prepareFailView("Select a commodity and year.");
+            return;
+        }
+
+        Optional<CommodityInfo> info = mapDAO.getCommodityInfo(input.getCommodityName(), input.getYear());
+
+        if (info.isPresent() && !info.get().getProductionByCountry().isEmpty()) {
+            CommodityInfo found = info.get();
+            presenter.prepareSuccessView(new CommodityMapOutputData(
+                    found.getCommodityName(),
+                    found.getYear(),
+                    found.getProductionByCountry()
+            ));
         } else {
-            presenter.prepareFailView("CommodityInfo is empty");
+            presenter.prepareFailView("No production data for this selection.");
         }
     }
 }
