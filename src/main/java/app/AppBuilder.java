@@ -9,18 +9,16 @@ import interface_adapter.commodity_map.CommodityMapViewModel;
 import interface_adapter.load_commodity_quotes.LoadCommodityQuotesViewModel;
 import interface_adapter.price_history.PriceHistoryViewModel;
 import javafx.application.Platform;
+import interface_adapter.search_weather_locations.SearchWeatherLocationsController;
+import interface_adapter.search_weather_locations.SearchWeatherLocationsPresenter;
+import interface_adapter.search_weather_locations.SearchWeatherLocationsViewModel;
+import interface_adapter.view_weather_history.ViewWeatherHistoryController;
 import javafx.scene.control.Alert;
 import use_case.commodity_map.CommodityMapInteractor;
 import use_case.market_data.CommodityMarketDataAccessInterface;
-import view.BacktestView;
-import view.CommodityQuotesViewBinder;
-import view.GraphView;
-import view.MainLayoutView;
-import view.CommodityMapView;
-import view.PriceHistoryViewBinder;
-import view.PricesView;
-import view.ViewManager;
-import view.WatchlistView;
+import use_case.search_weather_locations.SearchWeatherLocationsInteractor;
+import use_case.view_weather_history.ViewWeatherHistoryInteractor;
+import view.*;
 
 import java.time.Clock;
 import java.util.List;
@@ -28,6 +26,9 @@ import java.util.Map;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
+
+import interface_adapter.view_weather_history.ViewWeatherHistoryPresenter;
+import interface_adapter.view_weather_history.ViewWeatherHistoryViewModel;
 
 public class AppBuilder {
     private String ticker = "ZW=F";
@@ -145,6 +146,83 @@ public class AppBuilder {
         CommodityMapInteractor commodityMapInteractor = new CommodityMapInteractor(commodityInfoDataAccessObject, commodityMapPresenter);
         CommodityMapController commodityMapController = new CommodityMapController(commodityMapInteractor);
         CommodityMapView commodityMapView = new CommodityMapView(commodityMapViewModel, commodityMapController);
+        WeatherView weatherView = new WeatherView();
+
+        SearchWeatherLocationsViewModel searchViewModel =
+                new SearchWeatherLocationsViewModel();
+
+        SearchWeatherLocationsPresenter searchPresenter =
+                new SearchWeatherLocationsPresenter(
+                        searchViewModel
+                );
+
+        SearchWeatherLocationsInteractor searchInteractor =
+                new SearchWeatherLocationsInteractor(
+                        new OpenMeteoGeocodingDataAccessObject(
+                                new JavaHttpTextClient(),
+                                new OpenMeteoGeocodingParser()
+                        ),
+                        searchPresenter
+                );
+
+        SearchWeatherLocationsController searchController =
+                new SearchWeatherLocationsController(
+                        searchInteractor
+                );
+
+        SearchWeatherLocationsRequestHandler searchHandler =
+                new SearchWeatherLocationsRequestHandler(
+                        searchController,
+                        searchViewModel,
+                        weatherView::setSearchResults,
+                        error -> {
+                            weatherView.setSearchResults(List.of());
+                            System.err.println(error);
+                        }
+                );
+
+        weatherView.setOnSearch(searchHandler::search);
+
+        ViewWeatherHistoryInteractor weatherHistoryInteractor =
+                new ViewWeatherHistoryInteractor(
+                        new OpenMeteoWeatherHistoryDataAccessObject(
+                                new JavaHttpTextClient(),
+                                new OpenMeteoWeatherHistoryParser()
+                        ),
+                        Clock.systemUTC()
+                );
+
+        ViewWeatherHistoryController weatherHistoryController =
+                new ViewWeatherHistoryController(
+                        weatherHistoryInteractor
+                );
+
+                ViewWeatherHistoryViewModel weatherHistoryViewModel =
+                new ViewWeatherHistoryViewModel();
+
+        ViewWeatherHistoryPresenter weatherHistoryPresenter =
+                new ViewWeatherHistoryPresenter(
+                        weatherHistoryViewModel
+                );
+
+        WeatherViewBinder weatherBinder =
+                new WeatherViewBinder(weatherView);
+
+        weatherBinder.bindHistoryViewModel(
+                weatherHistoryViewModel
+        );
+
+        ViewWeatherHistoryRequestHandler weatherHistoryHandler =
+                new ViewWeatherHistoryRequestHandler(
+                        weatherHistoryController,
+                        weatherBinder::showLoading,
+                        weatherHistoryPresenter::present,
+                        weatherBinder::showError
+                );
+
+        weatherBinder.setOnHistoryRequested(
+                weatherHistoryHandler::loadHistory
+        );
 
         ViewManager manager = new ViewManager();
         manager.addView("Prices", prices);
@@ -154,6 +232,7 @@ public class AppBuilder {
         loadAvailability(commodityInfoDataAccessObject, commodityMapView);
         manager.addView("Backtest", new BacktestView());
         manager.showView("Prices");
+        manager.addView("Weather", weatherView);
 
         prices.setListPlaceholder("Loading commodity prices...");
 
