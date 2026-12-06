@@ -8,6 +8,7 @@ import interface_adapter.commodity_map.CommodityMapPresenter;
 import interface_adapter.commodity_map.CommodityMapViewModel;
 import interface_adapter.load_commodity_quotes.LoadCommodityQuotesViewModel;
 import interface_adapter.price_history.PriceHistoryViewModel;
+import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import use_case.commodity_map.CommodityMapInteractor;
 import use_case.market_data.CommodityMarketDataAccessInterface;
@@ -23,6 +24,7 @@ import view.WatchlistView;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Map;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
@@ -61,7 +63,7 @@ public class AppBuilder {
 
         if (dataSource == null || dataSource.isBlank()
                 || "databento".equalsIgnoreCase(dataSource)) {
-            String apiKey = "API-KEY";
+            String apiKey = System.getenv("DATABENTO_API_KEY");
 
             if (apiKey == null || apiKey.isBlank()) {
                 throw new IllegalStateException(
@@ -137,18 +139,19 @@ public class AppBuilder {
             showWatchlistError("Could not load your saved commodities.");
         }
 
-        ViewManager manager = new ViewManager();
-        manager.addView("Prices", prices);
-        manager.addView("Watchlist", watchlist);
-        manager.addView("Graph", new GraphView());
-
         CommodityMapViewModel commodityMapViewModel = new CommodityMapViewModel();
         CommodityInfoDataAccessObject commodityInfoDataAccessObject = new CommodityInfoDataAccessObject();
         CommodityMapPresenter commodityMapPresenter = new CommodityMapPresenter(commodityMapViewModel);
         CommodityMapInteractor commodityMapInteractor = new CommodityMapInteractor(commodityInfoDataAccessObject, commodityMapPresenter);
         CommodityMapController commodityMapController = new CommodityMapController(commodityMapInteractor);
-        manager.addView("Map", new CommodityMapView(commodityMapViewModel, commodityMapController));
+        CommodityMapView commodityMapView = new CommodityMapView(commodityMapViewModel, commodityMapController);
 
+        ViewManager manager = new ViewManager();
+        manager.addView("Prices", prices);
+        manager.addView("Watchlist", watchlist);
+        manager.addView("Graph", new GraphView());
+        manager.addView("Map", commodityMapView);
+        loadAvailability(commodityInfoDataAccessObject, commodityMapView);
         manager.addView("Backtest", new BacktestView());
         manager.showView("Prices");
 
@@ -162,6 +165,25 @@ public class AppBuilder {
         quotesHandler.load(commodityIds);
 
         return new MainLayoutView(manager);
+    }
+
+    // Loads which commodities (and years) have data in the background; the map view shows a loading message meanwhile.
+    private static void loadAvailability(CommodityInfoDataAccessObject dao, CommodityMapView mapView) {
+        mapView.showCommoditiesLoading();
+
+        Thread loader = new Thread(() -> {
+            try {
+                Map<String, List<String>> availability = dao.loadAvailability();
+                Platform.runLater(() -> mapView.setAvailability(availability));
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+            } catch (Exception exception) {
+                String message = exception.getMessage() == null ? "" : exception.getMessage();
+                Platform.runLater(() -> mapView.showCommoditiesError(message));
+            }
+        }, "load-commodities");
+        loader.setDaemon(true);
+        loader.start();
     }
 
     private void setSaved(CommodityQuotesViewBinder binder, String ticker, boolean saved) {
