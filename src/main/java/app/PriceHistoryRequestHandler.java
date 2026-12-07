@@ -18,6 +18,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 
 import entity.CommodityCatalog;
+import entity.CommodityDefinition;
 import java.util.Locale;
 
 public final class PriceHistoryRequestHandler implements AutoCloseable {
@@ -143,12 +144,13 @@ public final class PriceHistoryRequestHandler implements AutoCloseable {
         }
 
         return CommodityCatalog.findById(normalized)
-                .map(definition -> definition.getId())
+                .map(CommodityDefinition::getId)
                 .orElse(null);
     }
 
     @Override
     public void close() {
+        latestRequest.incrementAndGet();
         executor.shutdownNow();
     }
 }

@@ -3,9 +3,10 @@ package view;
 import entity.WeatherLocation;
 import entity.WeatherTimeRange;
 
-import javafx.geometry.Insets;
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -24,6 +25,7 @@ import java.util.function.Consumer;
 
 public final class WeatherView extends BorderPane {
 
+    private final Button saveCity = new Button("Add to Watchlist");
     private final TextField citySearch = new TextField();
     private final ListView<WeatherLocation> cityResults =
             new ListView<>();
@@ -40,7 +42,7 @@ public final class WeatherView extends BorderPane {
     private Consumer<WeatherTimeRange> rangeHandler = range -> {};
 
     public WeatherView() {
-        getStyleClass().add("weather-view");
+        getStyleClass().add("watchlist-root");
 
         getStylesheets().add(
                 Objects.requireNonNull(
@@ -53,21 +55,27 @@ public final class WeatherView extends BorderPane {
     }
 
     private VBox createSidebar() {
-        VBox sidebar = new VBox(12);
-        sidebar.setPadding(new Insets(16));
+        VBox sidebar = new VBox();
         sidebar.setPrefWidth(300);
-        sidebar.getStyleClass().add("weather-sidebar");
+        sidebar.getStyleClass().addAll("weather-sidebar", "content-section");
 
         Label cityHeading = new Label("City");
-        cityHeading.getStyleClass().add("weather-section-heading");
+        cityHeading.getStyleClass().add("section-heading");
 
         citySearch.setPromptText("Search for a city...");
-        citySearch.getStyleClass().add("weather-search");
+        citySearch.getStyleClass().add("search-bar");
 
         citySearch.setOnAction(event ->
                 searchHandler.accept(citySearch.getText().strip()));
 
-        cityResults.setPrefHeight(160);
+        saveCity.setId("add-city-to-watchlist");
+        saveCity.getStyleClass().add("watchlist-action");
+        saveCity.setMaxWidth(Double.MAX_VALUE);
+        saveCity.setDisable(true);
+        cityResults.setId("city-search-results");
+        cityResults.getStyleClass().add("text-list");
+        cityResults.prefHeightProperty().bind(Bindings.min(4, Bindings.size(cityResults.getItems()))
+                .multiply(cityResults.fixedCellSizeProperty()).add(2));
         cityResults.setVisible(false);
         cityResults.managedProperty().bind(
                 cityResults.visibleProperty());
@@ -91,13 +99,7 @@ public final class WeatherView extends BorderPane {
                 .selectedItemProperty()
                 .addListener((observable, oldValue, city) -> {
                     if (city != null) {
-                        cityResults.setVisible(false);
-                        title.setText(
-                                city.getName() + ", " + city.getCountry()
-                        );
-
-                        subtitle.setText("Historical weather data");
-                        cityHandler.accept(city);
+                        selectCity(city);
                     }
                 });
 
@@ -105,7 +107,7 @@ public final class WeatherView extends BorderPane {
                 new Label("Weather indicator");
 
         indicatorHeading.getStyleClass()
-                .add("weather-section-heading");
+                .add("section-heading");
 
         indicators.getItems().setAll(
                 "Temperature",
@@ -115,10 +117,9 @@ public final class WeatherView extends BorderPane {
         );
 
 
-        indicators.setFixedCellSize(38);
         indicators.setPrefHeight(156);
         indicators.setMaxHeight(156);
-        indicators.getStyleClass().add("weather-indicators");
+        indicators.getStyleClass().addAll("text-list", "weather-indicators");
 
         indicators.getSelectionModel()
                 .selectedItemProperty()
@@ -134,6 +135,7 @@ public final class WeatherView extends BorderPane {
                 cityHeading,
                 citySearch,
                 cityResults,
+                saveCity,
                 indicatorHeading,
                 indicators
         );
@@ -142,9 +144,8 @@ public final class WeatherView extends BorderPane {
     }
 
     private VBox createChartPanel() {
-        VBox panel = new VBox(12);
-        panel.setPadding(new Insets(16));
-        panel.getStyleClass().add("weather-chart-panel");
+        VBox panel = new VBox();
+        panel.getStyleClass().addAll("weather-chart-panel", "content-section");
 
         title.getStyleClass().add("weather-chart-title");
 
@@ -169,7 +170,7 @@ public final class WeatherView extends BorderPane {
                     new ToggleButton(range.getLabel());
 
             button.setToggleGroup(group);
-            button.getStyleClass().add("weather-range-button");
+            button.getStyleClass().add("range-button");
 
             button.setOnAction(event ->
                     rangeHandler.accept(range));
@@ -189,6 +190,22 @@ public final class WeatherView extends BorderPane {
         );
 
         return panel;
+    }
+
+    public void selectCity(WeatherLocation city) {
+        cityResults.setVisible(false);
+        title.setText(city.getName() + ", " + city.getCountry());
+        subtitle.setText("Historical weather data");
+        cityHandler.accept(city);
+    }
+
+    void setCitySaveState(boolean selected, boolean saved) {
+        saveCity.setText(saved ? "In Watchlist" : "Add to Watchlist");
+        saveCity.setDisable(!selected || saved);
+    }
+
+    void setOnSaveCity(Runnable handler) {
+        saveCity.setOnAction(event -> handler.run());
     }
 
     public void setSearchResults(List<WeatherLocation> locations) {

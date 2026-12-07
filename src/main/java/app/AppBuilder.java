@@ -13,7 +13,9 @@ import interface_adapter.search_weather_locations.SearchWeatherLocationsControll
 import interface_adapter.search_weather_locations.SearchWeatherLocationsPresenter;
 import interface_adapter.search_weather_locations.SearchWeatherLocationsViewModel;
 import interface_adapter.view_weather_history.ViewWeatherHistoryController;
-import javafx.scene.control.Alert;
+import entity.WatchlistEntry;
+import use_case.watchlist.ManageWatchlist;
+import use_case.watchlist.WatchlistRepository;
 import use_case.commodity_map.CommodityMapInteractor;
 import use_case.market_data.CommodityMarketDataAccessInterface;
 import use_case.search_weather_locations.SearchWeatherLocationsInteractor;
@@ -21,27 +23,40 @@ import use_case.view_weather_history.ViewWeatherHistoryInteractor;
 import view.*;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
+import java.nio.file.Path;
 import java.util.Map;
-import java.util.prefs.BackingStoreException;
+import java.util.function.Consumer;
+import java.util.logging.Logger;
 import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
 
 import interface_adapter.view_weather_history.ViewWeatherHistoryPresenter;
 import interface_adapter.view_weather_history.ViewWeatherHistoryViewModel;
 
-public class AppBuilder {
+public class AppBuilder implements AutoCloseable {
+    private static final Logger LOGGER = Logger.getLogger(AppBuilder.class.getName());
+    private final List<Runnable> shutdownActions = new ArrayList<>();
     private String ticker = "ZW=F";
     private String period = "1m";
 
-    private final WatchlistPreferences savedCommodities;
+    private final WatchlistRepository watchlistRepository;
+    private final HttpTextClient weatherClient;
 
     public AppBuilder() {
-        this(Preferences.userRoot().node("/agriberg/watchlist"));
+        this(new CsvWatchlistDataAccessObject(
+                Path.of("data", "watchlist.csv"),
+                Preferences.userRoot().node("/agriberg/watchlist")), new JavaHttpTextClient());
     }
 
-    public AppBuilder(Preferences preferences) {
-        savedCommodities = new WatchlistPreferences(preferences);
+    public AppBuilder(Path watchlistFile) {
+        this(new CsvWatchlistDataAccessObject(watchlistFile), new JavaHttpTextClient());
+    }
+
+    public AppBuilder(WatchlistRepository watchlistRepository, HttpTextClient weatherClient) {
+        this.watchlistRepository = watchlistRepository;
+        this.weatherClient = weatherClient;
     }
 
     public MainLayoutView build() {
@@ -96,12 +111,9 @@ public class AppBuilder {
             );
         }
 
-        PriceHistoryRequestHandler historyHandler =
-                new PriceHistoryRequestHandler(
-                        marketData,
-                        priceHistoryViewModel,
-                        clock
-                );
+        PriceHistoryRequestHandler historyHandler = manage(
+                new PriceHistoryRequestHandler(marketData, priceHistoryViewModel, clock),
+                PriceHistoryRequestHandler::close);
 
         LoadCommodityQuotesViewModel quotesViewModel =
                 new LoadCommodityQuotesViewModel();
@@ -113,12 +125,9 @@ public class AppBuilder {
                         watchlist
                 );
 
-        CommodityQuotesRequestHandler quotesHandler =
-                new CommodityQuotesRequestHandler(
-                        marketData,
-                        quotesViewModel,
-                        clock
-                );
+        CommodityQuotesRequestHandler quotesHandler = manage(
+                new CommodityQuotesRequestHandler(marketData, quotesViewModel, clock),
+                CommodityQuotesRequestHandler::close);
 
         prices.setOnCommoditySelected(selected -> {
             ticker = selected;
@@ -132,13 +141,6 @@ public class AppBuilder {
         });
 
         prices.setOnSearch(quotesBinder::setSearchQuery);
-        prices.setOnAddToWatchlist(ticker -> setSaved(quotesBinder, ticker, true));
-        watchlist.setOnRemoveFromWatchlist(ticker -> setSaved(quotesBinder, ticker, false));
-        try {
-            quotesBinder.setSavedTickers(savedCommodities.load());
-        } catch (BackingStoreException | SecurityException exception) {
-            showWatchlistError("Could not load your saved commodities.");
-        }
 
         CommodityMapViewModel commodityMapViewModel = new CommodityMapViewModel();
         CommodityInfoDataAccessObject commodityInfoDataAccessObject = new CommodityInfoDataAccessObject();
@@ -159,7 +161,7 @@ public class AppBuilder {
         SearchWeatherLocationsInteractor searchInteractor =
                 new SearchWeatherLocationsInteractor(
                         new OpenMeteoGeocodingDataAccessObject(
-                                new JavaHttpTextClient(),
+                                weatherClient,
                                 new OpenMeteoGeocodingParser()
                         ),
                         searchPresenter
@@ -170,23 +172,23 @@ public class AppBuilder {
                         searchInteractor
                 );
 
-        SearchWeatherLocationsRequestHandler searchHandler =
+        SearchWeatherLocationsRequestHandler searchHandler = manage(
                 new SearchWeatherLocationsRequestHandler(
                         searchController,
                         searchViewModel,
                         weatherView::setSearchResults,
                         error -> {
                             weatherView.setSearchResults(List.of());
-                            System.err.println(error);
+                            LOGGER.warning(error);
                         }
-                );
+                ), SearchWeatherLocationsRequestHandler::shutdown);
 
         weatherView.setOnSearch(searchHandler::search);
 
         ViewWeatherHistoryInteractor weatherHistoryInteractor =
                 new ViewWeatherHistoryInteractor(
                         new OpenMeteoWeatherHistoryDataAccessObject(
-                                new JavaHttpTextClient(),
+                                weatherClient,
                                 new OpenMeteoWeatherHistoryParser()
                         ),
                         Clock.systemUTC()
@@ -212,13 +214,13 @@ public class AppBuilder {
                 weatherHistoryViewModel
         );
 
-        ViewWeatherHistoryRequestHandler weatherHistoryHandler =
+        ViewWeatherHistoryRequestHandler weatherHistoryHandler = manage(
                 new ViewWeatherHistoryRequestHandler(
                         weatherHistoryController,
                         weatherBinder::showLoading,
                         weatherHistoryPresenter::present,
                         weatherBinder::showError
-                );
+                ), ViewWeatherHistoryRequestHandler::shutdown);
 
         weatherBinder.setOnHistoryRequested(
                 weatherHistoryHandler::loadHistory
@@ -243,7 +245,30 @@ public class AppBuilder {
 
         quotesHandler.load(commodityIds);
 
-        return new MainLayoutView(manager);
+        MainLayoutView layout = new MainLayoutView(manager);
+        ManageWatchlist membership = new ManageWatchlist(watchlistRepository,
+                new WatchlistMembershipBinder(quotesBinder, weatherBinder, watchlist));
+        prices.setOnAddToWatchlist(id -> membership.setSaved(WatchlistEntry.commodity(id), true));
+        watchlist.setOnRemoveFromWatchlist(id -> membership.setSaved(WatchlistEntry.commodity(id), false));
+        weatherBinder.setOnSaveCity(city -> membership.setSaved(WatchlistEntry.city(city), true));
+        watchlist.setOnRemoveCity(city -> membership.setSaved(WatchlistEntry.city(city), false));
+        watchlist.setOnViewWeather(city -> {
+            layout.showPage("Weather");
+            weatherView.selectCity(city);
+        });
+        membership.load();
+        return layout;
+    }
+
+    private <T> T manage(T handler, Consumer<T> shutdown) {
+        shutdownActions.add(() -> shutdown.accept(handler));
+        return handler;
+    }
+
+    @Override
+    public void close() {
+        shutdownActions.forEach(Runnable::run);
+        shutdownActions.clear();
     }
 
     // Loads which commodities (and years) have data in the background; the map view shows a loading message meanwhile.
@@ -263,20 +288,5 @@ public class AppBuilder {
         }, "load-commodities");
         loader.setDaemon(true);
         loader.start();
-    }
-
-    private void setSaved(CommodityQuotesViewBinder binder, String ticker, boolean saved) {
-        try {
-            binder.setSavedTickers(savedCommodities.setSaved(ticker, saved));
-        } catch (BackingStoreException | SecurityException exception) {
-            showWatchlistError("Could not save your watchlist. Please try again.");
-        }
-    }
-
-    private static void showWatchlistError(String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR, message);
-        alert.setTitle("Watchlist");
-        alert.setHeaderText(null);
-        alert.show();
     }
 }

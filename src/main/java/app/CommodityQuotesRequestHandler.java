@@ -62,7 +62,7 @@ public final class CommodityQuotesRequestHandler implements AutoCloseable {
             try {
                 controller.execute(requestedIds, end);
             } catch (RuntimeException exception) {
-                Platform.runLater(() ->
+                publish(() ->
                         sharedViewModel.setError(
                                 "Unable to load commodity quotes."
                         )
@@ -78,13 +78,21 @@ public final class CommodityQuotesRequestHandler implements AutoCloseable {
 
             String error = resultModel.getErrorMessage();
 
-            Platform.runLater(() -> {
+            publish(() -> {
                 if (!error.isEmpty()) {
                     sharedViewModel.setError(error);
                 } else {
                     sharedViewModel.setRows(rows, unavailable);
                 }
             });
+        });
+    }
+
+    private void publish(Runnable update) {
+        Platform.runLater(() -> {
+            if (!executor.isShutdown()) {
+                update.run();
+            }
         });
     }
 
