@@ -17,6 +17,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 /**
@@ -26,6 +28,10 @@ import java.util.stream.Collectors;
  * resources/prompts/strategy_prompt.txt, asks for a JSON answer, and hands
  * that answer to StrategyJsonParser. Every failure (no key, no internet,
  * quota reached...) becomes a TranslationException the bot can show the user.
+ *
+ * Gemini sometimes answers "overloaded" (503) or "too many requests" (429) for a
+ * moment; those requests are retried after 1 and then 3 seconds before giving up.
+ * Every failure is also printed to the console with Gemini's own explanation.
  */
 public class GeminiStrategyTranslator implements StrategyTranslator {
 
@@ -35,6 +41,10 @@ public class GeminiStrategyTranslator implements StrategyTranslator {
   static final URI DEFAULT_ENDPOINT = URI.create("https://generativelanguage.googleapis.com/v1beta/models/");
   static final String PROMPT_RESOURCE = "/prompts/strategy_prompt.txt";
   static final int MAX_MESSAGE_LENGTH = 2000;
+  /** Waits before each retry of a temporary error (Google's advice for 429/500/503). */
+  static final long[] DEFAULT_RETRY_DELAYS_MILLIS = {1000, 3000};
+
+  private static final Logger LOGGER = Logger.getLogger(GeminiStrategyTranslator.class.getName());
 
   private final HttpClient client;
   private final URI endpoint;
@@ -42,6 +52,7 @@ public class GeminiStrategyTranslator implements StrategyTranslator {
   private final String model;
   private final String systemPrompt;
   private final StrategyJsonParser parser;
+  private final long[] retryDelaysMillis;
 
   /**
    * @param apiKey your Gemini API key (from the GEMINI_API_KEY environment variable); may be null,
@@ -50,18 +61,20 @@ public class GeminiStrategyTranslator implements StrategyTranslator {
    */
   public GeminiStrategyTranslator(String apiKey, String model) {
     this(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build(),
-        DEFAULT_ENDPOINT, apiKey, model, loadPrompt(), new StrategyJsonParser());
+        DEFAULT_ENDPOINT, apiKey, model, loadPrompt(), new StrategyJsonParser(),
+        DEFAULT_RETRY_DELAYS_MILLIS);
   }
 
-  /** Lets tests point the translator at a fake server. */
+  /** Lets tests point the translator at a fake server, and retry without waiting. */
   GeminiStrategyTranslator(HttpClient client, URI endpoint, String apiKey, String model,
-                           String systemPrompt, StrategyJsonParser parser) {
+                           String systemPrompt, StrategyJsonParser parser, long[] retryDelaysMillis) {
     this.client = Objects.requireNonNull(client);
     this.endpoint = Objects.requireNonNull(endpoint);
     this.apiKey = apiKey == null ? "" : apiKey.strip();
     this.model = model == null || model.isBlank() ? DEFAULT_MODEL : model.strip();
     this.systemPrompt = Objects.requireNonNull(systemPrompt);
     this.parser = Objects.requireNonNull(parser);
+    this.retryDelaysMillis = retryDelaysMillis.clone();
   }
 
   @Override
@@ -75,11 +88,41 @@ public class GeminiStrategyTranslator implements StrategyTranslator {
           + "than " + MAX_MESSAGE_LENGTH + " characters.");
     }
 
-    HttpResponse<String> response = send(requestBody(message));
+    String body = requestBody(message);
+    HttpResponse<String> response = send(body);
+    for (int retry = 0; isTemporary(response.statusCode()) && retry < retryDelaysMillis.length; retry++) {
+      log(response, "retrying in " + retryDelaysMillis[retry] + " ms");
+      pause(retryDelaysMillis[retry]);
+      response = send(body);
+    }
     if (response.statusCode() != 200) {
+      log(response, "giving up");
       throw new TranslationException(errorMessage(response.statusCode(), response.body()));
     }
     return parser.parse(answerText(response.body()));
+  }
+
+  /** Errors that usually go away if you try again a moment later. */
+  static boolean isTemporary(int status) {
+    return status == 429 || status == 500 || status == 502 || status == 503 || status == 504;
+  }
+
+  private void log(HttpResponse<String> response, String whatNext) {
+    String detail = response.body() == null ? "" : response.body().strip();
+    if (detail.length() > 500) {
+      detail = detail.substring(0, 500) + "...";
+    }
+    LOGGER.warning("Gemini (" + model + ") answered HTTP " + response.statusCode() + ", " + whatNext
+        + (detail.isEmpty() ? "" : ": " + detail));
+  }
+
+  private static void pause(long millis) throws TranslationException {
+    try {
+      Thread.sleep(millis);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new TranslationException("The request to the AI was interrupted. Please try again.", e);
+    }
   }
 
   // ---------- the request ----------
@@ -108,6 +151,7 @@ public class GeminiStrategyTranslator implements StrategyTranslator {
     try {
       return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     } catch (IOException e) {
+      LOGGER.log(Level.WARNING, "Could not reach Gemini (" + model + ")", e);
       throw new TranslationException("I couldn't reach the AI. Check your internet connection and try again.", e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();

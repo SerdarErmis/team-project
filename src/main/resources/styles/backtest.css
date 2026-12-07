@@ -1,0 +1,70 @@
+/* Backtest chat. Builds on watchlist.css (black background, white text, green actions). */
+
+.backtest-subtitle {
+    -fx-text-fill: #bcbcbc;
+    -fx-font-size: 13px;
+}
+
+/* Conversation */
+.backtest-scroll,
+.backtest-scroll > .viewport {
+    -fx-background-color: black;
+    -fx-background: black;
+    -fx-border-color: transparent;
+}
+
+.backtest-messages {
+    -fx-background-color: black;
+    -fx-padding: 4px 16px 12px 16px;
+    -fx-spacing: 10px;
+}
+
+.chat-bubble {
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-padding: 10px 14px;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-line-spacing: 2px;
+}
+
+.user-bubble {
+    -fx-background-color: #064360;
+}
+
+.bot-bubble {
+    -fx-background-color: #161616;
+    -fx-border-color: #3a3a3a;
+}
+
+.error-bubble {
+    -fx-background-color: #2a0707;
+    -fx-border-color: #ff0505;
+}
+
+/* Input */
+.backtest-bottom {
+    -fx-border-color: white;
+    -fx-border-width: 2px 0 0 0;
+}
+
+.backtest-thinking {
+    -fx-text-fill: #a0a0a0;
+    -fx-font-style: italic;
+    -fx-padding: 8px 16px 0 16px;
+}
+
+.backtest-input-row {
+    -fx-spacing: 8px;
+    -fx-padding: 10px 16px 16px 16px;
+    -fx-alignment: center;
+}
+
+.backtest-input {
+    -fx-padding: 7px 10px;
+}
+
+.backtest-input:disabled,
+#backtest-send:disabled {
+    -fx-opacity: 0.6;
+}

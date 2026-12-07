@@ -42,6 +42,9 @@ public class GeminiStrategyTranslatorTest {
   private JSONObject receivedBody;
   private int status;
   private String reply;
+  /** Statuses to answer before the normal status/reply, one per request (to test retries). */
+  private final java.util.ArrayDeque<Integer> firstStatuses = new java.util.ArrayDeque<>();
+  private int requests;
 
   @Before
   public void startFakeGemini() throws IOException {
@@ -50,8 +53,11 @@ public class GeminiStrategyTranslatorTest {
       receivedPath = exchange.getRequestURI().getPath();
       receivedKey = exchange.getRequestHeaders().getFirst("x-goog-api-key");
       receivedBody = new JSONObject(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-      byte[] bytes = reply.getBytes(StandardCharsets.UTF_8);
-      exchange.sendResponseHeaders(status, bytes.length);
+      requests++;
+      Integer early = firstStatuses.poll();
+      byte[] bytes = (early == null ? reply : "{\"error\":{\"code\":" + early + ",\"message\":\"busy\"}}")
+          .getBytes(StandardCharsets.UTF_8);
+      exchange.sendResponseHeaders(early == null ? status : early, bytes.length);
       try (OutputStream out = exchange.getResponseBody()) {
         out.write(bytes);
       }
@@ -67,7 +73,7 @@ public class GeminiStrategyTranslatorTest {
 
   private GeminiStrategyTranslator translator(String apiKey) {
     return new GeminiStrategyTranslator(HttpClient.newHttpClient(), endpoint, apiKey, null,
-        "SYSTEM PROMPT", new StrategyJsonParser());
+        "SYSTEM PROMPT", new StrategyJsonParser(), new long[]{0, 0});
   }
 
   /** A successful Gemini response whose answer is the given text. */
@@ -108,7 +114,7 @@ public class GeminiStrategyTranslatorTest {
   public void customModelIsUsedInTheUrl() throws TranslationException {
     answer(STRATEGY_JSON);
     new GeminiStrategyTranslator(HttpClient.newHttpClient(), endpoint, "k", "gemini-3.8-flash",
-        "P", new StrategyJsonParser()).translate("x");
+        "P", new StrategyJsonParser(), new long[]{0, 0}).translate("x");
     assertEquals("/v1beta/models/gemini-3.8-flash:generateContent", receivedPath);
   }
 
@@ -160,6 +166,34 @@ public class GeminiStrategyTranslatorTest {
     String longMessage = "a".repeat(GeminiStrategyTranslator.MAX_MESSAGE_LENGTH + 1);
     assertTrue(failureMessage("k", longMessage).startsWith("That message is too long"));
     assertNull(receivedPath);
+  }
+
+  @Test
+  public void overloadedThenOkIsRetried() throws TranslationException {
+    answer(STRATEGY_JSON);
+    firstStatuses.add(503);
+    firstStatuses.add(429);
+
+    assertEquals("ZW", translator("k").translate("x").getTicker());
+    assertEquals(3, requests); // 503, 429, then the real answer
+  }
+
+  @Test
+  public void givesUpAfterTwoRetries() {
+    status = 503;
+    reply = "{\"error\":{\"code\":503,\"message\":\"The model is overloaded.\",\"status\":\"UNAVAILABLE\"}}";
+
+    assertTrue(failureMessage("k", "x").contains("having trouble"));
+    assertEquals(3, requests); // first try + 2 retries
+  }
+
+  @Test
+  public void badKeyIsNotRetried() {
+    status = 400;
+    reply = "{\"error\":{\"code\":400,\"message\":\"API key not valid.\",\"status\":\"INVALID_ARGUMENT\"}}";
+
+    assertTrue(failureMessage("bad", "x").startsWith("The Gemini API key was refused"));
+    assertEquals(1, requests);
   }
 
   @Test
