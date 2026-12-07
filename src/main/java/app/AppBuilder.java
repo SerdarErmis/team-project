@@ -1,8 +1,12 @@
 package app;
 
+import backtest_engine.Ta4jBacktestEngine;
 import data_access.*;
 import entity.CommodityCatalog;
 import entity.CommodityDefinition;
+import interface_adapter.backtest.BacktestController;
+import interface_adapter.backtest.BacktestPresenter;
+import interface_adapter.backtest.BacktestViewModel;
 import interface_adapter.commodity_map.CommodityMapController;
 import interface_adapter.commodity_map.CommodityMapPresenter;
 import interface_adapter.commodity_map.CommodityMapViewModel;
@@ -16,6 +20,7 @@ import interface_adapter.view_weather_history.ViewWeatherHistoryController;
 import entity.WatchlistEntry;
 import use_case.watchlist.ManageWatchlist;
 import use_case.watchlist.WatchlistRepository;
+import use_case.backtest.BacktestInteractor;
 import use_case.commodity_map.CommodityMapInteractor;
 import use_case.market_data.CommodityMarketDataAccessInterface;
 import use_case.search_weather_locations.SearchWeatherLocationsInteractor;
@@ -46,8 +51,8 @@ public class AppBuilder implements AutoCloseable {
 
     public AppBuilder() {
         this(new CsvWatchlistDataAccessObject(
-                Path.of("data", "watchlist.csv"),
-                Preferences.userRoot().node("/agriberg/watchlist")), new JavaHttpTextClient());
+            Path.of("data", "watchlist.csv"),
+            Preferences.userRoot().node("/agriberg/watchlist")), new JavaHttpTextClient());
     }
 
     public AppBuilder(Path watchlistFile) {
@@ -64,11 +69,11 @@ public class AppBuilder implements AutoCloseable {
         WatchlistView watchlist = new WatchlistView();
 
         PriceHistoryViewModel priceHistoryViewModel =
-                new PriceHistoryViewModel();
+            new PriceHistoryViewModel();
 
         new PriceHistoryViewBinder(
-                priceHistoryViewModel,
-                prices
+            priceHistoryViewModel,
+            prices
         );
 
         Clock clock = Clock.systemUTC();
@@ -78,56 +83,56 @@ public class AppBuilder implements AutoCloseable {
         String dataSource = System.getenv("AGRIBERG_DATA_SOURCE");
 
         if (dataSource == null || dataSource.isBlank()
-                || "databento".equalsIgnoreCase(dataSource)) {
+            || "databento".equalsIgnoreCase(dataSource)) {
             String apiKey = System.getenv("DATABENTO_API_KEY");
 
             if (apiKey == null || apiKey.isBlank()) {
                 throw new IllegalStateException(
-                        "Set DATABENTO_API_KEY in your run configuration to load Databento prices."
+                    "Set DATABENTO_API_KEY in your run configuration to load Databento prices."
                 );
             }
 
             DatabentoHttpClient client =
-                    new DatabentoHttpClient(apiKey);
+                new DatabentoHttpClient(apiKey);
 
             DatabentoPriceParser parser =
-                    new DatabentoPriceParser();
+                new DatabentoPriceParser();
 
             DatabentoCommodityMarketDataAccessObject databentoDAO =
-                    new DatabentoCommodityMarketDataAccessObject(
-                            client, parser
-                    );
+                new DatabentoCommodityMarketDataAccessObject(
+                    client, parser
+                );
 
             marketData =
-                    new CachedCommodityMarketDataAccessObject(
-                            databentoDAO
-                    );
+                new CachedCommodityMarketDataAccessObject(
+                    databentoDAO
+                );
 
         } else if ("demo".equalsIgnoreCase(dataSource)) {
             marketData = DemoCommodityMarketData.create(clock);
         } else {
             throw new IllegalStateException(
-                    "AGRIBERG_DATA_SOURCE must be databento or demo."
+                "AGRIBERG_DATA_SOURCE must be databento or demo."
             );
         }
 
         PriceHistoryRequestHandler historyHandler = manage(
-                new PriceHistoryRequestHandler(marketData, priceHistoryViewModel, clock),
-                PriceHistoryRequestHandler::close);
+            new PriceHistoryRequestHandler(marketData, priceHistoryViewModel, clock),
+            PriceHistoryRequestHandler::close);
 
         LoadCommodityQuotesViewModel quotesViewModel =
-                new LoadCommodityQuotesViewModel();
+            new LoadCommodityQuotesViewModel();
 
         CommodityQuotesViewBinder quotesBinder =
-                new CommodityQuotesViewBinder(
-                        quotesViewModel,
-                        prices,
-                        watchlist
-                );
+            new CommodityQuotesViewBinder(
+                quotesViewModel,
+                prices,
+                watchlist
+            );
 
         CommodityQuotesRequestHandler quotesHandler = manage(
-                new CommodityQuotesRequestHandler(marketData, quotesViewModel, clock),
-                CommodityQuotesRequestHandler::close);
+            new CommodityQuotesRequestHandler(marketData, quotesViewModel, clock),
+            CommodityQuotesRequestHandler::close);
 
         prices.setOnCommoditySelected(selected -> {
             ticker = selected;
@@ -151,80 +156,95 @@ public class AppBuilder implements AutoCloseable {
         WeatherView weatherView = new WeatherView();
 
         SearchWeatherLocationsViewModel searchViewModel =
-                new SearchWeatherLocationsViewModel();
+            new SearchWeatherLocationsViewModel();
 
         SearchWeatherLocationsPresenter searchPresenter =
-                new SearchWeatherLocationsPresenter(
-                        searchViewModel
-                );
+            new SearchWeatherLocationsPresenter(
+                searchViewModel
+            );
 
         SearchWeatherLocationsInteractor searchInteractor =
-                new SearchWeatherLocationsInteractor(
-                        new OpenMeteoGeocodingDataAccessObject(
-                                weatherClient,
-                                new OpenMeteoGeocodingParser()
-                        ),
-                        searchPresenter
-                );
+            new SearchWeatherLocationsInteractor(
+                new OpenMeteoGeocodingDataAccessObject(
+                    weatherClient,
+                    new OpenMeteoGeocodingParser()
+                ),
+                searchPresenter
+            );
 
         SearchWeatherLocationsController searchController =
-                new SearchWeatherLocationsController(
-                        searchInteractor
-                );
+            new SearchWeatherLocationsController(
+                searchInteractor
+            );
 
         SearchWeatherLocationsRequestHandler searchHandler = manage(
-                new SearchWeatherLocationsRequestHandler(
-                        searchController,
-                        searchViewModel,
-                        weatherView::setSearchResults,
-                        error -> {
-                            weatherView.setSearchResults(List.of());
-                            LOGGER.warning(error);
-                        }
-                ), SearchWeatherLocationsRequestHandler::shutdown);
+            new SearchWeatherLocationsRequestHandler(
+                searchController,
+                searchViewModel,
+                weatherView::setSearchResults,
+                error -> {
+                    weatherView.setSearchResults(List.of());
+                    LOGGER.warning(error);
+                }
+            ), SearchWeatherLocationsRequestHandler::shutdown);
 
         weatherView.setOnSearch(searchHandler::search);
 
         ViewWeatherHistoryInteractor weatherHistoryInteractor =
-                new ViewWeatherHistoryInteractor(
-                        new OpenMeteoWeatherHistoryDataAccessObject(
-                                weatherClient,
-                                new OpenMeteoWeatherHistoryParser()
-                        ),
-                        Clock.systemUTC()
-                );
+            new ViewWeatherHistoryInteractor(
+                new OpenMeteoWeatherHistoryDataAccessObject(
+                    weatherClient,
+                    new OpenMeteoWeatherHistoryParser()
+                ),
+                Clock.systemUTC()
+            );
 
         ViewWeatherHistoryController weatherHistoryController =
-                new ViewWeatherHistoryController(
-                        weatherHistoryInteractor
-                );
+            new ViewWeatherHistoryController(
+                weatherHistoryInteractor
+            );
 
-                ViewWeatherHistoryViewModel weatherHistoryViewModel =
-                new ViewWeatherHistoryViewModel();
+        ViewWeatherHistoryViewModel weatherHistoryViewModel =
+            new ViewWeatherHistoryViewModel();
 
         ViewWeatherHistoryPresenter weatherHistoryPresenter =
-                new ViewWeatherHistoryPresenter(
-                        weatherHistoryViewModel
-                );
+            new ViewWeatherHistoryPresenter(
+                weatherHistoryViewModel
+            );
 
         WeatherViewBinder weatherBinder =
-                new WeatherViewBinder(weatherView);
+            new WeatherViewBinder(weatherView);
 
         weatherBinder.bindHistoryViewModel(
-                weatherHistoryViewModel
+            weatherHistoryViewModel
         );
 
         ViewWeatherHistoryRequestHandler weatherHistoryHandler = manage(
-                new ViewWeatherHistoryRequestHandler(
-                        weatherHistoryController,
-                        weatherBinder::showLoading,
-                        weatherHistoryPresenter::present,
-                        weatherBinder::showError
-                ), ViewWeatherHistoryRequestHandler::shutdown);
+            new ViewWeatherHistoryRequestHandler(
+                weatherHistoryController,
+                weatherBinder::showLoading,
+                weatherHistoryPresenter::present,
+                weatherBinder::showError
+            ), ViewWeatherHistoryRequestHandler::shutdown);
 
         weatherBinder.setOnHistoryRequested(
-                weatherHistoryHandler::loadHistory
+            weatherHistoryHandler::loadHistory
         );
+
+        // Backtest: the AI reads the strategy (GEMINI_API_KEY, optional GEMINI_MODEL),
+        // prices come from the same market data as the charts, ta4j runs the test.
+        BacktestViewModel backtestViewModel = new BacktestViewModel();
+        BacktestController backtestController = new BacktestController(
+            new BacktestInteractor(
+                new GeminiStrategyTranslator(
+                    System.getenv("GEMINI_API_KEY"),
+                    System.getenv("GEMINI_MODEL")),
+                new MarketDataPriceHistoryAdapter(marketData, clock),
+                new Ta4jBacktestEngine(),
+                new BacktestPresenter(backtestViewModel)));
+        BacktestView backtestView = manage(
+            new BacktestView(backtestViewModel, backtestController),
+            BacktestView::shutdown);
 
         ViewManager manager = new ViewManager();
         manager.addView("Prices", prices);
@@ -232,22 +252,22 @@ public class AppBuilder implements AutoCloseable {
         manager.addView("Graph", new GraphView());
         manager.addView("Map", commodityMapView);
         loadAvailability(commodityInfoDataAccessObject, commodityMapView);
-        manager.addView("Backtest", new BacktestView());
+        manager.addView("Backtest", backtestView);
         manager.showView("Prices");
         manager.addView("Weather", weatherView);
 
         prices.setListPlaceholder("Loading commodity prices...");
 
         List<String> commodityIds = CommodityCatalog.getAll()
-                .stream()
-                .map(CommodityDefinition::getId)
-                .collect(Collectors.toList());
+            .stream()
+            .map(CommodityDefinition::getId)
+            .collect(Collectors.toList());
 
         quotesHandler.load(commodityIds);
 
         MainLayoutView layout = new MainLayoutView(manager);
         ManageWatchlist membership = new ManageWatchlist(watchlistRepository,
-                new WatchlistMembershipBinder(quotesBinder, weatherBinder, watchlist));
+            new WatchlistMembershipBinder(quotesBinder, weatherBinder, watchlist));
         prices.setOnAddToWatchlist(id -> membership.setSaved(WatchlistEntry.commodity(id), true));
         watchlist.setOnRemoveFromWatchlist(id -> membership.setSaved(WatchlistEntry.commodity(id), false));
         weatherBinder.setOnSaveCity(city -> membership.setSaved(WatchlistEntry.city(city), true));
