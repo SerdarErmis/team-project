@@ -87,18 +87,32 @@ Cities and commodity tickers persist together in `data/watchlist.csv`. Older tic
 **Success outcome:** The app can show the selected commodity’s price history and identify the closing price from the most recent available trading day.
 
 ### Backtest a Trading Strategy
-Primary Actor: User<br>
-Precondition: Historical price data is available for the selected commodity.<br>
-Trigger: The user enters a strategy description in the backtest tab.<br>
-Main Success Scenario:
-1. User describes a strategy in plain language, such as "buy wheat when the 20-day average crosses above the 50-day average, sell when it crosses below".
-2. System converts the description into entry and exit rules and displays them, along with any assumptions it made, for the user to confirm.
-3. User confirms the rules and selects a date range and starting capital.
-4. System runs the strategy over the historical prices and simulates each trade.
-5. System displays the results: total return, maximum drawdown, win rate, a comparison against buy-and-hold, an equity curve, and the list of trades.
-6. User adjusts the strategy, such as adding a stop loss, and the system reruns the backtest and shows the new results beside the previous ones.
 
-Success Outcome: The user can evaluate and refine a strategy based on how it would have performed on historical data.
+**Primary actor:** Trader  
+**External services:** Google Gemini API (reads the strategy), Databento Historical API (prices)  
+**Precondition:** Agriberg has valid Gemini and Databento API keys.  
+**Trigger:** The user types a strategy in the **Backtest** tab and presses **Send**.
+
+**Main success scenario**
+
+1. The user describes a strategy in plain language, such as "buy wheat when the 20-day average crosses above the 50-day, sell when it crosses back below, 5% stop loss".
+2. Agriberg sends the message to Gemini, which turns it into entry rules, exit rules, an optional stop loss or take profit, a commodity, and a number of years.
+3. Agriberg loads that commodity's daily prices for the requested period, plus extra earlier history so the indicators are already warmed up on the first day of the test.
+4. Agriberg simulates the strategy day by day: the rules are checked after each close, and trades happen at the next day's open.
+5. The bot replies with the rules it understood, any assumptions it made, and the results: total return, buy-and-hold return over the same period, maximum drawdown, number of trades, and win rate.
+
+**Alternative scenarios**
+
+- The request needs something Agriberg can't test (another indicator such as MACD, short selling, a commodity that isn't in the catalog), or isn't a strategy at all: the bot explains what it can test and gives an example.
+- There isn't enough price history for the strategy's indicators: the bot says how many trading days it needs and how many are available.
+- Gemini or Databento can't be reached, the free quota is used up, or a key is missing: the bot explains the problem instead of showing results. Temporary Gemini errors are retried automatically first.
+
+**Success outcome:** The user sees how the strategy would have performed on past prices and how it compares with simply buying and holding.
+
+**What the bot can test:** the closing price, SMA, EMA, and RSI; the comparisons *crosses above*, *crosses below*, *above*, and *below*; an optional stop loss and take profit; periods of 1 to 20 years. All entry rules must be true to buy; any exit rule sells.
+
+**Simulation assumptions:** long only (buy, then sell); one unit per trade with gains reinvested; no fees; trades fill at the next day's open, so a stop loss can lose more than its percentage if prices gap; a trade still open on the last day is valued at that day's close. Prices are Databento's continuous front-month contract, which is not adjusted when contracts roll over.
+
 
 ### Explore Global Crop Production
 Primary Actor: User<br>
@@ -136,12 +150,23 @@ Success Outcome: The user can view weather conditions and trends for the selecte
 ---
 ## Entities
 ### Commodity
-(Add additional entities as needed.)
+### Strategy
+The rules to backtest: the commodity, the entry conditions (all must be true to buy), the exit conditions (any one sells), an optional stop loss and take profit percentage, the number of years, and the assumptions the bot made.
+
+### Condition
+One rule, such as "SMA(20) crosses above SMA(50)" or "RSI(14) below 30": an indicator, a comparison, and either another indicator or a number.
+
+### BacktestResult
+The outcome of a backtest: start and end dates, total return, buy-and-hold return, maximum drawdown, number of trades, and number of winning trades.
+
 ---
 ## API Usage
-**API Name:**
-**Documentation:** [Link]
-**How it is used in the program:**
+**API Name:** Google Gemini API (model `gemini-3.5-flash-lite` by default)  
+**Documentation:** https://ai.google.dev/gemini-api/docs  
+**How it is used in the program:** The Backtest tab sends the user's strategy description, together with the instructions in `src/main/resources/prompts/strategy_prompt.txt`, to Gemini's `generateContent` endpoint and asks for a JSON answer. `StrategyJsonParser` turns that JSON into a `Strategy`. Gemini never sees prices and never calculates results: prices come from Databento, and the backtest runs locally with the ta4j library.
+
+**Libraries used by the backtest:** ta4j 0.17 (indicators and trade simulation), org.json (reading Gemini's answer).
+
 ---
 ## Design Diagrams
 ### UML Class Diagram
@@ -159,6 +184,11 @@ A missing key or API failure does not silently substitute sample prices.
 For an explicit offline demo, set `AGRIBERG_DATA_SOURCE=demo`. Remove that
 override, or set it to `databento`, to use the API again. Run UI tests with
 `AGRIBERG_DATA_SOURCE=demo` so they do not make paid API requests.
+
+To use the **Backtest** tab, also set `GEMINI_API_KEY` (create a key at https://aistudio.google.com/app/apikey). Optionally set `GEMINI_MODEL` to use another Gemini model; the default is `gemini-3.5-flash-lite`. Without a Gemini key the rest of the app works normally, and the Backtest tab replies that the AI isn't set up. Backtests usually need more than the 45 days of demo data, so use Databento for that tab.
+
+If your JDK doesn't include JavaFX (for example Eclipse Temurin), running `app.Main` directly fails with "JavaFX runtime components are missing". Run `app.AppLauncher` instead, or the Maven goal `javafx:run`.
+
 ---
 ## Notes
 [Any additional project information.]
