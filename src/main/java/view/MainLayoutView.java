@@ -12,9 +12,12 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 
 import java.net.URL;
+import java.util.HashMap;
+import java.util.Map;
 
 public class MainLayoutView extends BorderPane {
 
+    private final Map<String, ToggleButton> tabsByName = new HashMap<>();
     private final ViewManager viewManager;
 
     public MainLayoutView(ViewManager viewManager) {
@@ -24,6 +27,10 @@ public class MainLayoutView extends BorderPane {
 
         setTop(createHeader());
         setCenter(viewManager);
+    }
+
+    public void showPage(String name) {
+        tabsByName.get(name).fire();
     }
 
     private HBox createHeader() {
@@ -38,11 +45,12 @@ public class MainLayoutView extends BorderPane {
         HBox tabs = new HBox(6);
 
         for (String page : new String[]{
-                "Prices", "Map", "Backtest", "Watchlist"
+                "Prices", "Map", "Backtest", "Weather", "Watchlist"
         }) {
             ToggleButton button = new ToggleButton(page);
 
             button.getStyleClass().add("nav-tab");
+            tabsByName.put(page, button);
             button.setToggleGroup(navigationGroup);
             button.setPrefSize(140, 42);
 

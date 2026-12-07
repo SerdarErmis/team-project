@@ -82,6 +82,8 @@ final class PriceHistoryPane extends VBox {
     void setCandles(List<Candle> history) {
         candles = List.copyOf(history);
         redraw();
+        canvas.setAccessibleText(candles.isEmpty() ? emptyMessage
+                : "Price history with " + candles.size() + " daily candles");
     }
 
     void setEmptyMessage(String message) {

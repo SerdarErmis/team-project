@@ -2,6 +2,9 @@ package viewTests;
 
 import app.AppBuilder;
 import entity.Commodity;
+import entity.WeatherLocation;
+import data_access.CsvWatchlistDataAccessObject;
+import data_access.HttpTextClient;
 import interface_adapter.watchlist.*;
 import interface_adapter.load_commodity_quotes.CommodityQuoteRowState;
 import interface_adapter.load_commodity_quotes.LoadCommodityQuotesViewModel;
@@ -17,8 +20,9 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
+import org.junit.After;
 import org.junit.BeforeClass;
-import org.junit.AfterClass;
+
 import org.junit.Test;
 import use_case.watchlist.*;
 import view.*;
@@ -29,10 +33,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.time.Instant;
-import java.util.UUID;
+import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
-import java.util.prefs.BackingStoreException;
-import java.util.prefs.Preferences;
+import org.junit.ClassRule;
+import org.junit.rules.TemporaryFolder;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -41,24 +45,43 @@ import static org.junit.Assert.*;
 import use_case.watchlist.WatchlistCommodityDataAccessInterface;
 import java.util.Optional;
 
-import java.util.concurrent.atomic.AtomicBoolean;
 import javafx.scene.Scene;
 import java.util.concurrent.atomic.AtomicInteger;
 
 
 public class WatchlistViewTest {
-    private static Preferences testPreferences;
+    @ClassRule public static TemporaryFolder files = new TemporaryFolder();
+    private static Path testFile;
+    private final List<AppBuilder> builders = new ArrayList<>();
+
+    private MainLayoutView buildLayout(AppBuilder builder) {
+        builders.add(builder);
+        return builder.build();
+    }
+
+    @After
+    public void closeWindows() throws Exception {
+        onFx(() -> builders.forEach(AppBuilder::close));
+    }
 
     @BeforeClass
     public static void startToolkit() {
-        testPreferences = Preferences.userRoot().node("agriberg-watchlist-test-" + UUID.randomUUID());
-        Platform.startup(() -> Platform.setImplicitExit(false));
+        testFile = files.getRoot().toPath().resolve("watchlist.csv");
+        try {
+            Platform.startup(
+                    () -> Platform.setImplicitExit(false)
+            );
+        } catch (IllegalStateException exception) {
+            if (!"Toolkit already initialized".equals(
+                    exception.getMessage())) {
+                throw exception;
+            }
+        }
+
+
     }
 
-    @AfterClass
-    public static void removeTestPreferences() throws BackingStoreException {
-        testPreferences.removeNode();
-    }
+
 
     private static void onFx(Runnable action) throws Exception {
         FutureTask<Void> task = new FutureTask<>(action, null);
@@ -80,11 +103,11 @@ public class WatchlistViewTest {
 
     @Test
     public void addFromPricesThenReopenAndRemoveFromWatchlist() throws Exception {
-        Preferences preferences = testPreferences.node("membership");
+        Path preferences = files.getRoot().toPath().resolve("membership.csv");
         AtomicReference<MainLayoutView> window = new AtomicReference<>();
         CountDownLatch quotesReady = new CountDownLatch(1);
         onFx(() -> {
-            MainLayoutView layout = new AppBuilder(preferences).build();
+            MainLayoutView layout = buildLayout(new AppBuilder(preferences));
             window.set(layout);
             assertTrue(commodityList(openTab(layout, "Watchlist")).getItems().isEmpty());
             Button add = (Button) openTab(layout, "Prices").lookup("#add-to-watchlist");
@@ -118,15 +141,97 @@ public class WatchlistViewTest {
             assertEquals(corn.price, saved.getItems().get(0).price);
             assertArrayEquals(corn.trend, saved.getItems().get(0).trend, 0);
 
-            MainLayoutView reopened = new AppBuilder(preferences).build();
+            MainLayoutView reopened = buildLayout(new AppBuilder(preferences));
             Node page = openTab(reopened, "Watchlist");
             saved = commodityList(page);
             assertEquals("ZC=F", saved.getItems().get(0).ticker);
             saved.getSelectionModel().selectFirst();
             ((Button) page.lookup("#remove-from-watchlist")).fire();
             assertTrue(saved.getItems().isEmpty());
-            assertTrue(commodityList(openTab(new AppBuilder(preferences).build(), "Watchlist")).getItems().isEmpty());
+            assertTrue(commodityList(openTab(buildLayout(new AppBuilder(preferences)), "Watchlist")).getItems().isEmpty());
         });
+    }
+
+    @Test
+    public void saveCityReopenWeatherAndRemoveAcrossRestarts() throws Exception {
+        Path file = files.getRoot().toPath().resolve("cities.csv");
+        CsvWatchlistDataAccessObject store = new CsvWatchlistDataAccessObject(file);
+        store.setSaved("ZC=F", true);
+        CountDownLatch historyRequests = new CountDownLatch(2);
+        HttpTextClient weatherClient = uri -> {
+            if (uri.getQuery().contains("latitude=43.65") && uri.getQuery().contains("longitude=-79.38")) {
+                historyRequests.countDown();
+            }
+            return "{\"daily\":{\"time\":[\"2026-12-01\"],\"temperature_2m_max\":[9],"
+                    + "\"temperature_2m_min\":[3],\"precipitation_sum\":[0],"
+                    + "\"wind_speed_10m_max\":[12],\"relative_humidity_2m_mean\":[70]}}";
+        };
+        WeatherLocation toronto = new WeatherLocation("Toronto", "Canada", 43.65, -79.38, "America/Toronto");
+        onFx(() -> {
+            MainLayoutView layout = buildLayout(new AppBuilder(store, weatherClient));
+            WeatherView weather = (WeatherView) openTab(layout, "Weather");
+            Button add = (Button) weather.lookup("#add-city-to-watchlist");
+            assertTrue(add.isDisabled());
+            weather.setSearchResults(List.of(toronto));
+            ((ListView<?>) weather.lookup("#city-search-results")).getSelectionModel().selectFirst();
+            add.fire();
+            assertEquals("In Watchlist", add.getText());
+            assertTrue(add.isDisabled());
+
+            MainLayoutView reopened = buildLayout(new AppBuilder(new CsvWatchlistDataAccessObject(file), weatherClient));
+            Node watchlist = openTab(reopened, "Watchlist");
+            ListView<?> cities = (ListView<?>) watchlist.lookup("#saved-cities");
+            assertEquals(1, cities.getItems().size());
+            cities.getSelectionModel().selectFirst();
+            ((Button) watchlist.lookup("#view-city-weather")).fire();
+            Node opened = ((ViewManager) reopened.getCenter()).getChildren().get(0);
+            assertTrue(opened instanceof WeatherView);
+            assertEquals("Toronto, Canada", ((Label) opened.lookup(".weather-chart-title")).getText());
+            assertTrue(opened.lookup("#add-city-to-watchlist").isDisabled());
+            openTab(reopened, "Watchlist");
+            ((Button) watchlist.lookup("#remove-city")).fire();
+            assertTrue(cities.getItems().isEmpty());
+            assertFalse(opened.lookup("#add-city-to-watchlist").isDisabled());
+
+            MainLayoutView last = buildLayout(new AppBuilder(new CsvWatchlistDataAccessObject(file), weatherClient));
+            Node page = openTab(last, "Watchlist");
+            assertTrue(((ListView<?>) page.lookup("#saved-cities")).getItems().isEmpty());
+            assertEquals("ZC=F", commodityList(page).getItems().get(0).ticker);
+        });
+        assertTrue("Expected weather requests for the selected and restored city",
+                historyRequests.await(5, TimeUnit.SECONDS));
+    }
+
+    @Test
+    public void closingWindowInterruptsAnActiveWeatherRequest() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch interrupted = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        HttpTextClient weatherClient = uri -> {
+            started.countDown();
+            try {
+                release.await();
+            } catch (InterruptedException exception) {
+                interrupted.countDown();
+                throw exception;
+            }
+            return "{}";
+        };
+        FutureTask<Void> windowLifecycle = new FutureTask<>(() -> {
+            try (AppBuilder builder = new AppBuilder(new CsvWatchlistDataAccessObject(testFile), weatherClient)) {
+                WeatherView weather = (WeatherView) openTab(builder.build(), "Weather");
+                weather.selectCity(new WeatherLocation("Toronto", "Canada", 43.65, -79.38, "America/Toronto"));
+                assertTrue("Weather request did not start", started.await(5, TimeUnit.SECONDS));
+            }
+            return null;
+        });
+        try {
+            Platform.runLater(windowLifecycle);
+            windowLifecycle.get(10, TimeUnit.SECONDS);
+            assertTrue("Weather request survived shutdown", interrupted.await(5, TimeUnit.SECONDS));
+        } finally {
+            release.countDown();
+        }
     }
 
     @Test
@@ -150,7 +255,7 @@ public class WatchlistViewTest {
     @Test
     public void navigationDisplaysRegisteredPages() throws Exception {
         onFx(() -> {
-            MainLayoutView layout = new AppBuilder(testPreferences).build();
+            MainLayoutView layout = buildLayout(new AppBuilder(testFile));
             ViewManager manager = (ViewManager) layout.getCenter();
             assertTrue(manager.getChildren().get(0) instanceof PricesView);
             assertEquals(5, layout.lookupAll(".nav-tab").size());
@@ -158,7 +263,8 @@ public class WatchlistViewTest {
                 ToggleButton tab = (ToggleButton) node;
                 tab.fire();
                 assertTrue(tab.isSelected());
-                assertEquals(tab.getText() + "View", manager.getChildren().get(0).getClass().getSimpleName());
+                String expected = "Map".equals(tab.getText()) ? "CommodityMapView" : tab.getText() + "View";
+                assertEquals(expected, manager.getChildren().get(0).getClass().getSimpleName());
             }
             assertThrows(IllegalArgumentException.class, () -> manager.showView("Missing"));
         });
@@ -172,11 +278,13 @@ public class WatchlistViewTest {
                 new AtomicReference<>();
         AtomicReference<TextField> searchRef = new AtomicReference<>();
         AtomicReference<Canvas> chartRef = new AtomicReference<>();
+        CountDownLatch wheatSelected = new CountDownLatch(1);
+        CountDownLatch cornChartUpdated = new CountDownLatch(1);
 
         // First verify the initial loading state.
         onFx(() -> {
             ViewManager manager = (ViewManager)
-                    new AppBuilder(testPreferences).build().getCenter();
+                    buildLayout(new AppBuilder(testFile)).getCenter();
 
             PricesView page =
                     (PricesView) manager.getChildren().get(0);
@@ -200,36 +308,14 @@ public class WatchlistViewTest {
             searchRef.set(search);
             chartRef.set((Canvas)
                     page.lookup(".chart-panel").lookup("Canvas"));
+            list.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> {
+                if (selected != null && "ZW=F".equals(selected.ticker)) {
+                    wheatSelected.countDown();
+                }
+            });
         });
 
-        // Wait for the asynchronous quote request.
-        AtomicBoolean loaded = new AtomicBoolean(false);
-        long deadline =
-                System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-
-        while (System.nanoTime() < deadline) {
-            onFx(() -> {
-                ListView<CommodityRow> list =
-                        listRef.get();
-
-                CommodityRow selected =
-                        list.getSelectionModel().getSelectedItem();
-
-                loaded.set(
-                        list.getItems().size() == 8
-                                && selected != null
-                                && "ZW=F".equals(selected.ticker)
-                );
-            });
-
-            if (loaded.get()) {
-                break;
-            }
-
-            Thread.sleep(50);
-        }
-
-        assertTrue("Commodity quotes did not load", loaded.get());
+        assertTrue("Expected initial wheat selection", wheatSelected.await(10, TimeUnit.SECONDS));
 
         // Verify the loaded rows, search, and selection.
         onFx(() -> {
@@ -256,6 +342,8 @@ public class WatchlistViewTest {
             assertEquals("ZC=F", list.getItems().get(0).ticker);
 
             page.selectCommodity("ZC=F");
+            // Selection displays the loading state synchronously. The next update is the result.
+            chartRef.get().accessibleTextProperty().addListener((obs, old, text) -> cornChartUpdated.countDown());
             search.clear();
 
             assertEquals(8, list.getItems().size());
@@ -275,32 +363,12 @@ public class WatchlistViewTest {
                                     .equals(label.getText())));
         });
 
-        // Wait for the selected commodity's chart to render.
-        AtomicBoolean green = new AtomicBoolean(false);
-        AtomicBoolean red = new AtomicBoolean(false);
-
-        deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-
-        while (System.nanoTime() < deadline) {
-            onFx(() -> {
-                Canvas chart = chartRef.get();
-
-                green.set(containsColor(
-                        chart, Color.web("#50c600")));
-
-                red.set(containsColor(
-                        chart, Color.web("#ff1616")));
-            });
-
-            if (green.get() && red.get()) {
-                break;
-            }
-
-            Thread.sleep(50);
-        }
-
-        assertTrue("Expected rising candles", green.get());
-        assertTrue("Expected falling candles", red.get());
+        assertTrue("Expected corn price history", cornChartUpdated.await(10, TimeUnit.SECONDS));
+        onFx(() -> {
+            Canvas chart = chartRef.get();
+            assertTrue("Expected rising candles", containsColor(chart, Color.web("#50c600")));
+            assertTrue("Expected falling candles", containsColor(chart, Color.web("#ff1616")));
+        });
     }
 
     @Test
