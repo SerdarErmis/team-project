@@ -1,12 +1,12 @@
 package view;
 
 import entity.WeatherLocation;
-import javafx.beans.binding.Bindings;
 import javafx.scene.control.ListCell;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.scene.control.Button;
+import javafx.scene.control.SplitPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
@@ -51,9 +51,7 @@ public final class WatchlistView extends VBox {
         list.setCellFactory(view -> new CommodityListCell());
         list.setFixedCellSize(44);
         list.setPlaceholder(placeholder);
-        list.prefHeightProperty().bind(Bindings.max(1, Bindings.size(matches))
-                .multiply(list.fixedCellSizeProperty()).add(2));
-        list.setMaxHeight(Region.USE_PREF_SIZE);
+
         removeButton.setId("remove-from-watchlist");
         removeButton.getStyleClass().add(WATCHLIST_ACTION_STYLE);
         removeButton.disableProperty().bind(list.getSelectionModel().selectedItemProperty().isNull());
@@ -75,9 +73,22 @@ public final class WatchlistView extends VBox {
         viewWeather.getStyleClass().add(WATCHLIST_ACTION_STYLE);
         removeCity.disableProperty().bind(cityList.getSelectionModel().selectedItemProperty().isNull());
         viewWeather.disableProperty().bind(cityList.getSelectionModel().selectedItemProperty().isNull());
+        VBox commoditiesPane = new VBox(8,
+                sectionHeader("Commodities", removeButton),
+                list);
+
+        VBox citiesPane = new VBox(8,
+                sectionHeader("Cities", viewWeather, removeCity),
+                cityList);
+
+        VBox.setVgrow(list, Priority.ALWAYS);
         VBox.setVgrow(cityList, Priority.ALWAYS);
-        getChildren().addAll(search, sectionHeader("Commodities", removeButton), list,
-                sectionHeader("Cities", viewWeather, removeCity), cityList);
+
+        SplitPane sections = new SplitPane(commoditiesPane, citiesPane);
+        sections.setDividerPositions(0.65);
+        VBox.setVgrow(sections, Priority.ALWAYS);
+
+        getChildren().addAll(search, sections);
         setCommodities(List.of());
     }
 

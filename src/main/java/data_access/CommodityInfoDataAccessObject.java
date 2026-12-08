@@ -23,6 +23,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -66,7 +67,7 @@ public class CommodityInfoDataAccessObject implements CommodityMapDataAccessInte
     private static final Pattern TOKEN = Pattern.compile("\"AccessToken\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern JSON_OBJECT = Pattern.compile("\\{[^{}]*}");
     private static final Pattern CODE = Pattern.compile("\"code\"\\s*:\\s*\"([^\"]*)\"");
-    private static final Pattern LABEL = Pattern.compile("\"label\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+    private static final Pattern LABEL = Pattern.compile("\"label\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*+)\"");
 
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
@@ -76,8 +77,8 @@ public class CommodityInfoDataAccessObject implements CommodityMapDataAccessInte
     private final Map<String, String> iso3ByName = buildIso3ByName();
     private final Map<String, CommodityInfo> cache = new ConcurrentHashMap<>();
 
-    private volatile Map<String, String> itemCodes = Map.of(); // name -> FAO item code, filled by loadAvailability()
-    private String token;
+    private final AtomicReference<Map<String, String>> itemCodes = new AtomicReference<>(Map.of());
+    private String accessToken;
 
     public CommodityInfoDataAccessObject() {
         this(System.getenv("FAOSTAT_USERNAME"), System.getenv("FAOSTAT_PASSWORD"));
@@ -108,7 +109,7 @@ public class CommodityInfoDataAccessObject implements CommodityMapDataAccessInte
             throw new IOException("FAOSTAT returned no commodities with production data.");
         }
 
-        itemCodes = available;
+        itemCodes.set(Collections.unmodifiableMap(available));
         cache.clear();
         return result;
     }
@@ -196,7 +197,7 @@ public class CommodityInfoDataAccessObject implements CommodityMapDataAccessInte
     public Optional<CommodityInfo> getCommodityInfo(String commodity, String year)
             throws IOException, InterruptedException {
 
-        String itemCode = itemCodes.get(commodity);
+        String itemCode = itemCodes.get().get(commodity);
         if (itemCode == null) {
             return Optional.empty();
         }
@@ -254,18 +255,19 @@ public class CommodityInfoDataAccessObject implements CommodityMapDataAccessInte
             }
 
             String iso3 = toIso3(fields.get(areaIndex));
-            if (iso3 == null) {
-                continue; // regions like "World" or "Africa", or unmatched names
-            }
-
-            try {
-                double value = Double.parseDouble(fields.get(valueIndex));
-                result.merge(iso3, value, Math::max);
-            } catch (NumberFormatException ignored) {
-                // blank or non-numeric value
+            if (iso3 != null) {
+                mergeProductionValue(result, iso3, fields.get(valueIndex));
             }
         }
         return result;
+    }
+
+    private static void mergeProductionValue(Map<String, Double> result, String iso3, String rawValue) {
+        try {
+            result.merge(iso3, Double.parseDouble(rawValue), Math::max);
+        } catch (NumberFormatException ignored) {
+            // A blank or non-numeric value has no production figure.
+        }
     }
 
     private String toIso3(String faoAreaLabel) {
@@ -310,22 +312,15 @@ public class CommodityInfoDataAccessObject implements CommodityMapDataAccessInte
         StringBuilder current = new StringBuilder();
         boolean inQuotes = false;
 
-        for (int i = 0; i < line.length(); i++) {
-            char c = line.charAt(i);
-            if (inQuotes) {
-                if (c == '"') {
-                    if (i + 1 < line.length() && line.charAt(i + 1) == '"') {
-                        current.append('"');
-                        i++;
-                    } else {
-                        inQuotes = false;
-                    }
-                } else {
-                    current.append(c);
-                }
+        int index = 0;
+        while (index < line.length()) {
+            char c = line.charAt(index++);
+            if (c == '"' && inQuotes && line.startsWith("\"", index)) {
+                current.append('"');
+                index++;
             } else if (c == '"') {
-                inQuotes = true;
-            } else if (c == ',') {
+                inQuotes = !inQuotes;
+            } else if (c == ',' && !inQuotes) {
                 fields.add(current.toString().trim());
                 current.setLength(0);
             } else {
@@ -342,7 +337,7 @@ public class CommodityInfoDataAccessObject implements CommodityMapDataAccessInte
         HttpResponse<String> response = send(url);
         if (response.statusCode() == 401 || response.statusCode() == 403) {
             synchronized (this) {
-                token = null; // expired: log in again and retry once
+                accessToken = null; // expired: log in again and retry once
             }
             response = send(url);
         }
@@ -360,8 +355,8 @@ public class CommodityInfoDataAccessObject implements CommodityMapDataAccessInte
     }
 
     private synchronized String token() throws IOException, InterruptedException {
-        if (token != null) {
-            return token;
+        if (accessToken != null) {
+            return accessToken;
         }
         if (username == null || username.isBlank() || password == null || password.isBlank()) {
             throw new IllegalStateException(
@@ -385,11 +380,14 @@ public class CommodityInfoDataAccessObject implements CommodityMapDataAccessInte
             throw new IOException("FAOSTAT login failed (HTTP " + response.statusCode() + "): "
                     + snippet(response.body()));
         }
-        token = matcher.group(1);
-        return token;
+        accessToken = matcher.group(1);
+        return accessToken;
     }
 
     private static String snippet(String body) {
-        return body == null ? "" : body.length() > 300 ? body.substring(0, 300) + "..." : body;
+        if (body == null) {
+            return "";
+        }
+        return body.length() > 300 ? body.substring(0, 300) + "..." : body;
     }
 }

@@ -9,39 +9,43 @@ import java.util.stream.Collectors;
 
 public final class CommodityCatalog {
 
+    private static final String GRAINS = "Grains";
+    private static final String OILSEEDS = "Oilseeds";
+    private static final String US_CENTS_PER_BUSHEL = "US cents/bushel";
+
     private static final List<CommodityDefinition> COMMODITIES =
             List.of(
                     new CommodityDefinition(
                             "ZW", "Chicago Wheat",
-                            "Grains", "US cents/bushel"),
+                            GRAINS, US_CENTS_PER_BUSHEL),
 
                     new CommodityDefinition(
                             "ZC", "Corn",
-                            "Grains", "US cents/bushel"),
+                            GRAINS, US_CENTS_PER_BUSHEL),
 
                     new CommodityDefinition(
                             "ZS", "Soybeans",
-                            "Oilseeds", "US cents/bushel"),
+                            OILSEEDS, US_CENTS_PER_BUSHEL),
 
                     new CommodityDefinition(
                             "ZO", "Oats",
-                            "Grains", "US cents/bushel"),
+                            GRAINS, US_CENTS_PER_BUSHEL),
 
                     new CommodityDefinition(
                             "ZR", "Rough Rice",
-                            "Grains", "USD/cwt"),
+                            GRAINS, "USD/cwt"),
 
                     new CommodityDefinition(
                             "KE", "Kansas City Wheat",
-                            "Grains", "US cents/bushel"),
+                            GRAINS, US_CENTS_PER_BUSHEL),
 
                     new CommodityDefinition(
                             "ZM", "Soybean Meal",
-                            "Oilseeds", "USD/short ton"),
+                            OILSEEDS, "USD/short ton"),
 
                     new CommodityDefinition(
                             "ZL", "Soybean Oil",
-                            "Oilseeds", "US cents/pound")
+                            OILSEEDS, "US cents/pound")
             );
 
     private static final Map<String, CommodityDefinition> BY_ID =

@@ -22,20 +22,20 @@ public class DatabentoPriceParser {
         List<PriceBar> bars = new ArrayList<>();
 
         try (CSVParser parser = CSVParser.parse(csv, format)) {
-            for (CSVRecord record : parser) {
+            for (CSVRecord csvRow : parser) {
                 Instant timestamp =
-                        Instant.parse(record.get("ts_event"));
+                        Instant.parse(csvRow.get("ts_event"));
 
                 double open =
-                        Double.parseDouble(record.get("open"));
+                        Double.parseDouble(csvRow.get("open"));
                 double high =
-                        Double.parseDouble(record.get("high"));
+                        Double.parseDouble(csvRow.get("high"));
                 double low =
-                        Double.parseDouble(record.get("low"));
+                        Double.parseDouble(csvRow.get("low"));
                 double close =
-                        Double.parseDouble(record.get("close"));
+                        Double.parseDouble(csvRow.get("close"));
                 long volume =
-                        Long.parseLong(record.get("volume"));
+                        Long.parseLong(csvRow.get("volume"));
 
                 PriceBar bar = new PriceBar(
                         timestamp, open, high,

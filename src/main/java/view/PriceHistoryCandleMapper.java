@@ -1,7 +1,7 @@
 package view;
 
 import entity.PriceBar;
-import java.util.ArrayList;
+import java.util.stream.Collectors;
 import java.util.List;
 import java.util.Objects;
 
@@ -15,17 +15,9 @@ public final class PriceHistoryCandleMapper {
 
         Objects.requireNonNull(priceBars);
 
-        List<PricesView.Candle> candles = new ArrayList<>();
-
-        for (PriceBar bar : priceBars) {
-            candles.add(new PricesView.Candle(
-                    bar.getOpen(),
-                    bar.getHigh(),
-                    bar.getLow(),
-                    bar.getClose()
-            ));
-        }
-
-        return List.copyOf(candles);
+        return priceBars.stream()
+                .map(bar -> new PricesView.Candle(
+                        bar.getOpen(), bar.getHigh(), bar.getLow(), bar.getClose()))
+                .collect(Collectors.toUnmodifiableList());
     }
 }

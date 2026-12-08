@@ -6,6 +6,7 @@ import entity.WeatherTimeRange;
 
 import interface_adapter.view_weather_history.ViewWeatherHistoryController;
 
+import org.junit.Assert;
 import org.junit.Test;
 
 import use_case.view_weather_history.ViewWeatherHistoryOutputData;
@@ -206,7 +207,7 @@ public class ViewWeatherHistoryRequestHandlerTest {
                         result -> displayedCities.add(
                                 result.getLocation().getName()
                         ),
-                        error -> fail(error),
+                        Assert::fail,
                         pendingUiUpdates::add
                 );
 

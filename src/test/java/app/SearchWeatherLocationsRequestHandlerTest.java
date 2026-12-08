@@ -3,6 +3,7 @@ package app;
 import entity.WeatherLocation;
 import interface_adapter.search_weather_locations.SearchWeatherLocationsController;
 import interface_adapter.search_weather_locations.SearchWeatherLocationsViewModel;
+import org.junit.Assert;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -161,7 +162,7 @@ public class SearchWeatherLocationsRequestHandlerTest {
                         results -> displayedCities.add(
                                 results.get(0).getName()
                         ),
-                        error -> fail(error),
+                        Assert::fail,
                         pendingUiUpdates::add
                 );
 

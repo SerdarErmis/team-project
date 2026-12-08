@@ -8,6 +8,7 @@ import entity.Strategy;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * The backtest use case: user message -> strategy -> past prices -> results.
@@ -47,7 +48,7 @@ public class BacktestInteractor implements BacktestInputBoundary {
         Strategy strategy;
         try {
             strategy = translator.translate(message.strip());
-        } catch (StrategyTranslator.TranslationException e) {
+        } catch (TranslationException e) {
             presenter.prepareFailView(e.getMessage());
             return;
         }
@@ -101,14 +102,15 @@ public class BacktestInteractor implements BacktestInputBoundary {
     }
 
     private static BacktestOutputData toOutputData(Strategy strategy, BacktestResult result) {
-        return new BacktestOutputData(
+        BacktestOutputData.StrategySummary summary = new BacktestOutputData.StrategySummary(
                 strategy.getTicker(),
                 strategy.getYears(),
                 describe(strategy.getEntryConditions()),
                 describe(strategy.getExitConditions()),
                 strategy.hasStopLoss() ? strategy.getStopLossPercent() : null,
                 strategy.hasTakeProfit() ? strategy.getTakeProfitPercent() : null,
-                strategy.getAssumptions(),
+                strategy.getAssumptions());
+        BacktestOutputData.Performance performance = new BacktestOutputData.Performance(
                 result.getStartDate(),
                 result.getEndDate(),
                 result.getTotalReturnPercent(),
@@ -116,13 +118,12 @@ public class BacktestInteractor implements BacktestInputBoundary {
                 result.getMaxDrawdownPercent(),
                 result.getNumberOfTrades(),
                 result.getWinRatePercent());
+        return new BacktestOutputData(summary, performance);
     }
 
     private static List<String> describe(List<Condition> conditions) {
-        List<String> rules = new ArrayList<>();
-        for (Condition condition : conditions) {
-            rules.add(condition.toString());
-        }
-        return rules;
+        return conditions.stream()
+                .map(Condition::toString)
+                .collect(Collectors.toList());
     }
 }

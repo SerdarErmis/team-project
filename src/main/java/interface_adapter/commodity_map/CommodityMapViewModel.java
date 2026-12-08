@@ -5,9 +5,9 @@ import java.beans.PropertyChangeSupport;
 
 public class CommodityMapViewModel {
     private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
-    private volatile CommodityMapState mapState = new CommodityMapState();
+    private CommodityMapState mapState = new CommodityMapState();
 
-    public CommodityMapState getState() {
+    public synchronized CommodityMapState getState() {
         return mapState;
     }
 

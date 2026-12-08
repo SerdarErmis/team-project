@@ -10,7 +10,7 @@ import entity.Strategy;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-import use_case.backtest.StrategyTranslator.TranslationException;
+import use_case.backtest.TranslationException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +41,8 @@ import java.util.stream.Collectors;
  * Every problem becomes a TranslationException whose message the bot can show the user.
  */
 public class StrategyJsonParser {
+  private static final String TICKER_KEY = "ticker";
+
 
   /** Used when the AI doesn't say how many years to test over. */
   static final int DEFAULT_YEARS = 5;
@@ -111,10 +113,10 @@ public class StrategyJsonParser {
   }
 
   private static String parseTicker(JSONObject json) {
-    if (json.isNull("ticker") || json.optString("ticker").isBlank()) {
+    if (json.isNull(TICKER_KEY) || json.optString(TICKER_KEY).isBlank()) {
       throw new IllegalArgumentException("Which commodity should I test this on? " + availableCommodities());
     }
-    String ticker = json.optString("ticker").strip().toUpperCase(Locale.ROOT);
+    String ticker = json.optString(TICKER_KEY).strip().toUpperCase(Locale.ROOT);
     String id = ticker.endsWith("=F") ? ticker.substring(0, ticker.length() - 2) : ticker;
     return CommodityCatalog.findById(id)
         .map(CommodityDefinition::getId)

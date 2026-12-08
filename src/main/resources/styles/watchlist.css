@@ -223,3 +223,22 @@
     -fx-text-fill: white;
     -fx-font-size: 12px;
 }
+
+/* Dark background behind the two watchlist columns */
+.watchlist-root .split-pane {
+    -fx-background-color: #101412;
+    -fx-padding: 0;
+}
+
+/* Give each title and its buttons room inside the header */
+.watchlist-root .section-header {
+    -fx-background-color: #202823;
+    -fx-padding: 12px 18px;
+    -fx-spacing: 12px;
+}
+
+/* Match the draggable divider to the dark theme */
+.watchlist-root .split-pane-divider {
+    -fx-background-color: #46524a;
+    -fx-padding: 0 3px;
+}

@@ -7,6 +7,8 @@ import java.beans.PropertyChangeSupport;
 import java.util.List;
 
 public class PriceHistoryViewModel {
+    private static final String STATE_PROPERTY = "state";
+
 
     private final PropertyChangeSupport support =
             new PropertyChangeSupport(this);
@@ -38,7 +40,7 @@ public class PriceHistoryViewModel {
         this.loading = false;
 
         support.firePropertyChange(
-                "state", null, new Object());
+                STATE_PROPERTY, null, new Object());
     }
 
     public void setError(String errorMessage) {
@@ -48,7 +50,7 @@ public class PriceHistoryViewModel {
         this.loading = false;
 
         support.firePropertyChange(
-                "state", null, new Object());
+                STATE_PROPERTY, null, new Object());
     }
 
     public void addPropertyChangeListener(
@@ -66,6 +68,6 @@ public class PriceHistoryViewModel {
         this.errorMessage = "";
         this.loading = true;
 
-        support.firePropertyChange("state", null, new Object());
+        support.firePropertyChange(STATE_PROPERTY, null, new Object());
     }
 }
