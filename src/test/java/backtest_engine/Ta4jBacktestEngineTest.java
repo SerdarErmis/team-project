@@ -302,8 +302,10 @@ public class Ta4jBacktestEngineTest {
   @Test
   public void noPricesIsRejected() {
     Strategy s = strategy(List.of(priceVs(Comparison.ABOVE, Operand.number(0))), List.of(), 5.0, null);
-    assertThrows(IllegalArgumentException.class, () -> engine.run(s, List.of()));
+    List<PriceBar> emptyPrices = List.of();
+    assertThrows(IllegalArgumentException.class, () -> engine.run(s, emptyPrices));
     assertThrows(IllegalArgumentException.class, () -> engine.run(s, null));
-    assertThrows(IllegalArgumentException.class, () -> engine.run(null, bars(new double[]{1}, new double[]{1})));
+    List<PriceBar> prices = bars(new double[]{1}, new double[]{1});
+    assertThrows(IllegalArgumentException.class, () -> engine.run(null, prices));
   }
 }

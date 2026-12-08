@@ -35,6 +35,7 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Runs a Strategy over daily prices using the ta4j library (version 0.17).
@@ -77,8 +78,8 @@ public class Ta4jBacktestEngine implements BacktestEngine {
     BaseStrategy ta4jStrategy = new BaseStrategy(entry, exit, firstDay);
 
     // Default trade model: signal on day N -> trade at day N+1's open.
-    TradingRecord record = new BarSeriesManager(series).run(ta4jStrategy);
-    closeOpenTradeAtEnd(series, record);
+    TradingRecord tradingRecord = new BarSeriesManager(series).run(ta4jStrategy);
+    closeOpenTradeAtEnd(series, tradingRecord);
 
     double firstClose = series.getBar(firstDay).getClosePrice().doubleValue();
     double lastClose = series.getLastBar().getClosePrice().doubleValue();
@@ -86,11 +87,11 @@ public class Ta4jBacktestEngine implements BacktestEngine {
     return new BacktestResult(
         dateOf(series.getBar(firstDay).getEndTime()),
         dateOf(series.getLastBar().getEndTime()),
-        percentChange(new ReturnCriterion().calculate(series, record)),
+        percentChange(new ReturnCriterion().calculate(series, tradingRecord)),
         (lastClose / firstClose - 1) * 100,
-        new MaximumDrawdownCriterion().calculate(series, record).doubleValue() * 100,
-        record.getPositionCount(),
-        countWinningTrades(record));
+        new MaximumDrawdownCriterion().calculate(series, tradingRecord).doubleValue() * 100,
+        tradingRecord.getPositionCount(),
+        countWinningTrades(tradingRecord));
   }
 
   /**
@@ -141,10 +142,9 @@ public class Ta4jBacktestEngine implements BacktestEngine {
 
   /** Sell when any exit condition is true, or the stop loss or take profit is hit. */
   private static Rule exitRule(Strategy strategy, BarSeries series, ClosePriceIndicator close) {
-    List<Rule> rules = new ArrayList<>();
-    for (Condition condition : strategy.getExitConditions()) {
-      rules.add(toRule(condition, series, close));
-    }
+    List<Rule> rules = strategy.getExitConditions().stream()
+        .map(condition -> toRule(condition, series, close))
+        .collect(Collectors.toCollection(ArrayList::new));
     if (strategy.hasStopLoss()) {
       rules.add(new StopLossRule(close, strategy.getStopLossPercent()));
     }
@@ -211,17 +211,17 @@ public class Ta4jBacktestEngine implements BacktestEngine {
    * ta4j ignores a trade that is still open when the data ends. Close it at the
    * last closing price so its gain or loss is counted.
    */
-  private static void closeOpenTradeAtEnd(BarSeries series, TradingRecord record) {
-    Position current = record.getCurrentPosition();
+  private static void closeOpenTradeAtEnd(BarSeries series, TradingRecord tradingRecord) {
+    Position current = tradingRecord.getCurrentPosition();
     if (current.isOpened()) {
-      record.exit(series.getEndIndex(), series.getLastBar().getClosePrice(),
+      tradingRecord.exit(series.getEndIndex(), series.getLastBar().getClosePrice(),
           current.getEntry().getAmount());
     }
   }
 
-  private static int countWinningTrades(TradingRecord record) {
+  private static int countWinningTrades(TradingRecord tradingRecord) {
     int wins = 0;
-    for (Position position : record.getPositions()) {
+    for (Position position : tradingRecord.getPositions()) {
       if (position.hasProfit()) {
         wins++;
       }
