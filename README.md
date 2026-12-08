@@ -150,6 +150,11 @@ Success Outcome: The user can view weather conditions and trends for the selecte
 ---
 ## Entities
 ### Commodity
+A actively traded commodity: commodity name, ticker, and current price
+
+### CommodityInfo
+The crop production of each country for a given commodity: commodity name, year, map from country names to production quantity
+
 ### Strategy
 The rules to backtest: the commodity, the entry conditions (all must be true to buy), the exit conditions (any one sells), an optional stop loss and take profit percentage, the number of years, and the assumptions the bot made.
 
