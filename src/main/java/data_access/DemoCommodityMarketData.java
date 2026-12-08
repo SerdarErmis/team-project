@@ -77,7 +77,7 @@ public final class DemoCommodityMarketData {
                             high,
                             low,
                             close,
-                            1000 + index * 100
+                            1000L + index * 100L
                     )
             );
         }

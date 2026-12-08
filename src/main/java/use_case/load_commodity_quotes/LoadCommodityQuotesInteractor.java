@@ -51,45 +51,7 @@ public class LoadCommodityQuotesInteractor
                 continue;
             }
 
-            try {
-                List<PriceBar> prices = dataAccess.getPriceHistory(
-                        commodityId, start, end);
-
-                if (prices == null || prices.size() < 2) {
-                    unavailable.add(commodityId);
-                    continue;
-                }
-
-                List<PriceBar> sorted = new ArrayList<>(prices);
-                sorted.sort(Comparator.comparing(
-                        PriceBar::getTimestamp));
-
-                int count = sorted.size();
-
-                PriceBar latest = sorted.get(count - 1);
-                PriceBar previous = sorted.get(count - 2);
-
-                List<Double> recentCloses = sorted
-                        .subList(Math.max(0, count - 10), count)
-                        .stream()
-                        .map(PriceBar::getClose)
-                        .collect(Collectors.toList());
-
-                CommodityPriceSnapshot snapshot =
-                        new CommodityPriceSnapshot(
-                                commodityId,
-                                latest.getClose(),
-                                previous.getClose(),
-                                latest.getTimestamp(),
-                                recentCloses
-                        );
-
-                snapshots.add(snapshot);
-
-            } catch (IllegalArgumentException
-                     | IllegalStateException exception) {
-                unavailable.add(commodityId);
-            }
+            loadSnapshot(commodityId, start, end, snapshots, unavailable);
         }
 
         if (snapshots.isEmpty()) {
@@ -101,5 +63,48 @@ public class LoadCommodityQuotesInteractor
         presenter.prepareSuccessView(
                 new LoadCommodityQuotesOutputData(
                         snapshots, unavailable));
+    }
+
+    private void loadSnapshot(String commodityId, Instant start, Instant end,
+                              List<CommodityPriceSnapshot> snapshots, List<String> unavailable) {
+        try {
+            List<PriceBar> prices = dataAccess.getPriceHistory(
+                    commodityId, start, end);
+
+            if (prices == null || prices.size() < 2) {
+                unavailable.add(commodityId);
+                return;
+            }
+
+            List<PriceBar> sorted = new ArrayList<>(prices);
+            sorted.sort(Comparator.comparing(
+                    PriceBar::getTimestamp));
+
+            int count = sorted.size();
+
+            PriceBar latest = sorted.get(count - 1);
+            PriceBar previous = sorted.get(count - 2);
+
+            List<Double> recentCloses = sorted
+                    .subList(Math.max(0, count - 10), count)
+                    .stream()
+                    .map(PriceBar::getClose)
+                    .collect(Collectors.toList());
+
+            CommodityPriceSnapshot snapshot =
+                    new CommodityPriceSnapshot(
+                            commodityId,
+                            latest.getClose(),
+                            previous.getClose(),
+                            latest.getTimestamp(),
+                            recentCloses
+                    );
+
+            snapshots.add(snapshot);
+
+        } catch (IllegalArgumentException
+                 | IllegalStateException exception) {
+            unavailable.add(commodityId);
+        }
     }
 }
