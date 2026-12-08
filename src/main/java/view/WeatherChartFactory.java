@@ -33,6 +33,8 @@ import java.util.Map;
 import java.util.function.ToDoubleFunction;
 
 public final class WeatherChartFactory {
+    private static final String PLACEHOLDER_STYLE = "weather-placeholder";
+
 
     private WeatherChartFactory() {
     }
@@ -86,7 +88,7 @@ public final class WeatherChartFactory {
                 );
 
                 placeholder.getStyleClass().add(
-                        "weather-placeholder"
+                        PLACEHOLDER_STYLE
                 );
 
                 return placeholder;
@@ -211,7 +213,7 @@ public final class WeatherChartFactory {
         long days = ChronoUnit.DAYS.between(
                 firstDate, lastDate);
 
-        double upperBound = Math.max(1, days);
+        double upperBound = Math.max(1, (double) days);
 
         double tickUnit;
 
@@ -228,9 +230,7 @@ public final class WeatherChartFactory {
 
         axis.setMinorTickVisible(false);
 
-        DateTimeFormatter formatter = days >= 60
-                ? DateTimeFormatter.ofPattern("MMM yy")
-                : DateTimeFormatter.ofPattern("MMM d");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(days >= 60 ? "MMM yy" : "MMM d");
 
         axis.setTickLabelFormatter(
                 new StringConverter<Number>() {
@@ -368,32 +368,7 @@ public final class WeatherChartFactory {
 
         } else if (data.getRange() == WeatherTimeRange.ONE_YEAR) {
 
-            Map<YearMonth, Double> monthlyTotals =
-                    new LinkedHashMap<>();
-
-            for (DailyWeather observation :
-                    data.getDailyWeather()) {
-
-                YearMonth month =
-                        YearMonth.from(observation.getDate());
-
-                monthlyTotals.merge(
-                        month,
-                        observation.getPrecipitationMm(),
-                        Double::sum
-                );
-            }
-
-            for (Map.Entry<YearMonth, Double> entry :
-                    monthlyTotals.entrySet()) {
-
-                rainfall.getData().add(
-                        new XYChart.Data<>(
-                                entry.getKey().toString(),
-                                entry.getValue()
-                        )
-                );
-            }
+            addMonthlyRainfall(rainfall, data.getDailyWeather());
 
         } else {
 
@@ -417,12 +392,42 @@ public final class WeatherChartFactory {
         return chart;
     }
 
+    private static void addMonthlyRainfall(XYChart.Series<String, Number> rainfall,
+                                           List<DailyWeather> observations) {
+        Map<YearMonth, Double> monthlyTotals =
+                new LinkedHashMap<>();
+
+        for (DailyWeather observation :
+                observations) {
+
+            YearMonth month =
+                    YearMonth.from(observation.getDate());
+
+            monthlyTotals.merge(
+                    month,
+                    observation.getPrecipitationMm(),
+                    Double::sum
+            );
+        }
+
+        for (Map.Entry<YearMonth, Double> entry :
+                monthlyTotals.entrySet()) {
+
+            rainfall.getData().add(
+                    new XYChart.Data<>(
+                            entry.getKey().toString(),
+                            entry.getValue()
+                    )
+            );
+        }
+    }
+
     private static Label emptyRainfallChart() {
         Label label = new Label(
                 "No precipitation observations available."
         );
 
-        label.getStyleClass().add("weather-placeholder");
+        label.getStyleClass().add(PLACEHOLDER_STYLE);
 
         return label;
     }
@@ -534,7 +539,7 @@ public final class WeatherChartFactory {
                 "No wind speed observations available."
         );
 
-        label.getStyleClass().add("weather-placeholder");
+        label.getStyleClass().add(PLACEHOLDER_STYLE);
 
         return label;
     }
@@ -588,7 +593,7 @@ public final class WeatherChartFactory {
                 "No humidity observations available."
         );
 
-        label.getStyleClass().add("weather-placeholder");
+        label.getStyleClass().add(PLACEHOLDER_STYLE);
 
         return label;
     }
@@ -598,7 +603,7 @@ public final class WeatherChartFactory {
                 "No temperature observations available."
         );
 
-        label.getStyleClass().add("weather-placeholder");
+        label.getStyleClass().add(PLACEHOLDER_STYLE);
 
         return label;
     }

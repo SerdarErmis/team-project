@@ -227,19 +227,12 @@ public class OpenMeteoWeatherHistoryDataAccessObjectTest {
             throw new IOException("Connection failed");
         };
 
-        try {
-            createDao(fakeClient).getDailyWeather(
-                    wichita(),
-                    LocalDate.of(2026, 12, 1),
-                    LocalDate.of(2026, 12, 2)
-            );
-
-            fail("Expected an IllegalStateException");
-
-        } catch (IllegalStateException exception) {
-            assertTrue(
-                    exception.getCause() instanceof IOException
-            );
-        }
+        OpenMeteoWeatherHistoryDataAccessObject dao = createDao(fakeClient);
+        WeatherLocation location = wichita();
+        LocalDate start = LocalDate.of(2026, 12, 1);
+        LocalDate end = LocalDate.of(2026, 12, 2);
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> dao.getDailyWeather(location, start, end));
+        assertTrue(exception.getCause() instanceof IOException);
     }
 }
