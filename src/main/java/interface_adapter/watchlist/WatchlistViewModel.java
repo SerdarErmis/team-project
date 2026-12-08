@@ -8,10 +8,10 @@ public class WatchlistViewModel {
     private final PropertyChangeSupport changes =
             new PropertyChangeSupport(this);
 
-    private volatile WatchlistState state =
+    private WatchlistState state =
             new WatchlistState("", "", "", "");
 
-    public WatchlistState getState() {
+    public synchronized WatchlistState getState() {
         return state;
     }
 
