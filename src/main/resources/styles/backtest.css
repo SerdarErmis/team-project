@@ -9,7 +9,6 @@
 .backtest-scroll,
 .backtest-scroll > .viewport {
     -fx-background-color: black;
-    -fx-background: black;
     -fx-border-color: transparent;
 }
 

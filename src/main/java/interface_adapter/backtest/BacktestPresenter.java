@@ -114,9 +114,15 @@ public class BacktestPresenter implements BacktestOutputBoundary {
 
   /** Rounds to at most maxDecimals and drops a trailing ".0". Always uses "." as the decimal point. */
   private static String number(double value, int maxDecimals) {
-    String text = String.format(Locale.ROOT, "%." + maxDecimals + "f", value);
-    if (text.contains(".")) {
-      text = text.replaceAll("0+$", "").replaceAll("\\.$", "");
+    String format = String.format(Locale.ROOT, "%%.%df", maxDecimals);
+    String text = String.format(Locale.ROOT, format, value);
+    int decimalPoint = text.indexOf('.');
+    if (decimalPoint >= 0) {
+      int end = text.length();
+      while (end > decimalPoint && text.charAt(end - 1) == '0') {
+        end--;
+      }
+      text = text.substring(0, end == decimalPoint + 1 ? decimalPoint : end);
     }
     return text.equals("-0") ? "0" : text;
   }

@@ -150,7 +150,7 @@ public class BacktestInteractorTest {
   @Test
   public void translatorErrorIsShownAsIs() {
     FakePresenter p = run(message -> {
-      throw new StrategyTranslator.TranslationException("I can't test MACD yet.");
+      throw new TranslationException("I can't test MACD yet.");
     }, plentyOfPrices, returnsResult, "macd");
     assertEquals("I can't test MACD yet.", p.error);
     assertNull(p.success);

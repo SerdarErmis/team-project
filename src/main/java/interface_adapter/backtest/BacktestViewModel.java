@@ -24,7 +24,7 @@ public class BacktestViewModel {
 
   private final PropertyChangeSupport support = new PropertyChangeSupport(this);
   private final List<ChatMessage> messages = new CopyOnWriteArrayList<>();
-  private volatile boolean thinking = false;
+  private volatile boolean awaitingReply = false;
 
   public BacktestViewModel() {
     messages.add(ChatMessage.fromBot(WELCOME));
@@ -37,7 +37,7 @@ public class BacktestViewModel {
 
   /** True while the bot is working on an answer. */
   public boolean isThinking() {
-    return thinking;
+    return awaitingReply;
   }
 
   /** Called by the view when the user sends a message: shows it and marks the bot as busy. */
@@ -58,8 +58,8 @@ public class BacktestViewModel {
   }
 
   private void setThinking(boolean newValue) {
-    boolean old = thinking;
-    thinking = newValue;
+    boolean old = awaitingReply;
+    awaitingReply = newValue;
     support.firePropertyChange(THINKING, old, newValue);
   }
 

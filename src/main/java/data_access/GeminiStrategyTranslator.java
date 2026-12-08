@@ -6,6 +6,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import use_case.backtest.StrategyTranslator;
+import use_case.backtest.TranslationException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -34,6 +35,8 @@ import java.util.stream.Collectors;
  * Every failure is also printed to the console with Gemini's own explanation.
  */
 public class GeminiStrategyTranslator implements StrategyTranslator {
+  private static final String PARTS_KEY = "parts";
+
 
   /** Free-tier, stable, fast model. Can be overridden with the GEMINI_MODEL environment variable. */
   public static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
@@ -108,12 +111,16 @@ public class GeminiStrategyTranslator implements StrategyTranslator {
   }
 
   private void log(HttpResponse<String> response, String whatNext) {
+    if (!LOGGER.isLoggable(Level.WARNING)) {
+      return;
+    }
     String detail = response.body() == null ? "" : response.body().strip();
     if (detail.length() > 500) {
       detail = detail.substring(0, 500) + "...";
     }
-    LOGGER.warning("Gemini (" + model + ") answered HTTP " + response.statusCode() + ", " + whatNext
-        + (detail.isEmpty() ? "" : ": " + detail));
+    LOGGER.log(Level.WARNING, "Gemini ({0}) answered HTTP {1}, {2}{3}",
+        new Object[]{model, Integer.toString(response.statusCode()), whatNext,
+            detail.isEmpty() ? "" : ": " + detail});
   }
 
   private static void pause(long millis) throws TranslationException {
@@ -130,10 +137,10 @@ public class GeminiStrategyTranslator implements StrategyTranslator {
   private String requestBody(String message) {
     JSONObject body = new JSONObject();
     body.put("systemInstruction", new JSONObject()
-        .put("parts", new JSONArray().put(new JSONObject().put("text", systemPrompt))));
+        .put(PARTS_KEY, new JSONArray().put(new JSONObject().put("text", systemPrompt))));
     body.put("contents", new JSONArray().put(new JSONObject()
         .put("role", "user")
-        .put("parts", new JSONArray().put(new JSONObject().put("text", message)))));
+        .put(PARTS_KEY, new JSONArray().put(new JSONObject().put("text", message)))));
     // Ask for JSON only. (Gemini 3.x ignores temperature, so the prompt's rules keep answers consistent.)
     body.put("generationConfig", new JSONObject().put("responseMimeType", "application/json"));
     return body.toString();
@@ -151,7 +158,7 @@ public class GeminiStrategyTranslator implements StrategyTranslator {
     try {
       return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     } catch (IOException e) {
-      LOGGER.log(Level.WARNING, "Could not reach Gemini (" + model + ")", e);
+      LOGGER.log(Level.WARNING, e, () -> "Could not reach Gemini (" + model + ")");
       throw new TranslationException("I couldn't reach the AI. Check your internet connection and try again.", e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
@@ -170,7 +177,7 @@ public class GeminiStrategyTranslator implements StrategyTranslator {
         throw new TranslationException("The AI wouldn't answer that message. Try describing your strategy differently.");
       }
       JSONArray parts = candidates.getJSONObject(0).optJSONObject("content") == null ? null
-          : candidates.getJSONObject(0).getJSONObject("content").optJSONArray("parts");
+          : candidates.getJSONObject(0).getJSONObject("content").optJSONArray(PARTS_KEY);
       StringBuilder text = new StringBuilder();
       for (int i = 0; parts != null && i < parts.length(); i++) {
         JSONObject part = parts.getJSONObject(i);

@@ -6,7 +6,7 @@ import entity.Condition.Indicator;
 import entity.Condition.Operand;
 import entity.Strategy;
 import org.junit.Test;
-import use_case.backtest.StrategyTranslator.TranslationException;
+import use_case.backtest.TranslationException;
 
 import java.util.List;
 

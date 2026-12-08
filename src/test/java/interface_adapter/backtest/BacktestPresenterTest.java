@@ -17,10 +17,12 @@ public class BacktestPresenterTest {
                                            List<String> assumptions, int years,
                                            double totalReturn, double buyAndHold, double drawdown,
                                            int trades, double winRate) {
-    return new BacktestOutputData("ZW", years,
-        List.of("SMA(20) crosses above SMA(50)"), exitRules, stopLoss, takeProfit, assumptions,
+    BacktestOutputData.StrategySummary summary = new BacktestOutputData.StrategySummary("ZW", years,
+        List.of("SMA(20) crosses above SMA(50)"), exitRules, stopLoss, takeProfit, assumptions);
+    BacktestOutputData.Performance performance = new BacktestOutputData.Performance(
         LocalDate.of(2021, 1, 4), LocalDate.of(2025, 11, 21),
         totalReturn, buyAndHold, drawdown, trades, winRate);
+    return new BacktestOutputData(summary, performance);
   }
 
   private static ChatMessage lastReply(BacktestViewModel viewModel) {

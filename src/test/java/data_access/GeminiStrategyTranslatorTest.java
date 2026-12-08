@@ -7,7 +7,7 @@ import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
-import use_case.backtest.StrategyTranslator.TranslationException;
+import use_case.backtest.TranslationException;
 
 import java.io.IOException;
 import java.io.OutputStream;
