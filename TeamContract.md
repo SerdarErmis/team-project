@@ -36,8 +36,13 @@ Meetings and Responsibilities
 ---
 ## Conflict resolution
 
-* By listening to each other's side of the issue and attempting to reach a compromise. By consulting a third party, if a resolution has not yet been reached.
-
+- We’ll raise concerns early and give each person a chance to explain their side without interruption.
+- If a WhatsApp discussion leads to misunderstandings, we’ll switch to a call or talk in person.
+- We’ll identify what we agree on and look for a compromise that addresses the main concern on each side.
+- For technical disagreements, we’ll compare the options against the project requirements and, when practical, test them with a small example.
+- If the team is still divided on a project decision, we’ll use our agreed majority-vote process.
+- If a conflict involves an ongoing interpersonal issue or unequal workload, we’ll ask a neutral teammate or the TA to help mediate.
+- Once we agree on a solution, we’ll clarify what each person will do and check in at the next meeting to see whether it’s working.
 ---
 
 ## Accountability
