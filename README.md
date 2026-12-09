@@ -115,7 +115,7 @@ Success Outcome: The user can compare crop production across countries and years
 
 ### View Agricultural Weather Conditions
 
-**Primary Actor:** User
+**Primary Actor:** Agricultural Commodities Analyst
 
 **Precondition:** An internet connection is available, and the Open-Meteo APIs are accessible.
 
