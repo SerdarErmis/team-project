@@ -191,6 +191,13 @@ The outcome of a backtest: start and end dates, total return, buy-and-hold retur
 **How it is used in the program:** The Weather tab uses the Historical Weather API to retrieve hourly and daily weather data, including temperature, precipitation, wind speed, and relative humidity. `OpenMeteoWeatherHistoryDataAccessObject` retrieves the observations, which are used to generate historical weather charts for 1-day, 1-week, 1-month, and 1-year time ranges.
 
 **Libraries used by the weather:** JavaFX 17 (`LineChart`, `BarChart`, and other UI components) is used to generate interactive historical weather visualizations for temperature, precipitation, wind speed, and humidity. Gson is used to parse JSON responses from the Open-Meteo APIs. Java's built-in `PropertyChangeSupport` is used to implement the Observer design pattern, allowing weather charts to update when new data is loaded.
+
+---
+
+## Design Diagrams
+### UML Class Diagram
+### Sequence Diagrams
+
 ---
 ## Design Diagrams
 ### UML Class Diagram
