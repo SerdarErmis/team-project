@@ -149,36 +149,106 @@ Success Outcome: The user can compare crop production across countries and years
 | Dianna | Search Commodity |
 ---
 ## Entities
+
 ### Commodity
-A commodity quote with its ticker, price, and currency.
+A commodity quote containing its ticker, price, and currency.
+
+**Instance variables:** `String ticker`, `double price`, `String currency`.
+
+**Relevant methods:** `getTicker()`, `getPrice()`, `getCurrency()`.
 
 ### CommodityDefinition
-A commodity supported by Agriberg, with its ID, display name, category, and price unit.
+A commodity supported by Agriberg, including its identifying information and pricing unit.
+
+**Instance variables:** `String id`, `String name`, `String category`, `String priceUnit`.
+
+**Relevant methods:** `getId()`, `getName()`, `getCategory()`, `getPriceUnit()`.
 
 ### CommodityCatalog
-The collection of supported commodity definitions, with lookup by commodity ID.
+A collection of supported commodities that allows users to retrieve commodity definitions by ID.
+
+**Static variables:** `List<CommodityDefinition> COMMODITIES`, `Map<String, CommodityDefinition> BY_ID`.
+
+**Relevant methods:** `getAll()`, `findById(String id)`.
 
 ### WatchlistEntry
-An item saved to a personal watchlist. A saved commodity is identified by its ticker, and a saved city by its latitude and longitude.
+An item saved to a personal watchlist, representing either a commodity or a geographic location.
+
+**Instance variables:** `String ticker`, `WeatherLocation location`.
+
+**Relevant methods:** `commodity(String ticker)`, `city(WeatherLocation location)`, `isCity()`, `getTicker()`, `getLocation()`, `equals(Object other)`, `hashCode()`.
 
 ### PriceBar
-One interval on a commodity’s historical price graph, with its timestamp, opening price, high, low, closing price, and trading volume.
+A single interval of historical commodity price data used to display candlestick graphs.
+
+**Instance variables:** `Instant timestamp`, `double open`, `double high`, `double low`, `double close`, `long volume`.
+
+**Relevant methods:** `getTimestamp()`, `getOpen()`, `getHigh()`, `getLow()`, `getClose()`, `getVolume()`.
 
 ### CommodityPriceSnapshot
-A summary of a commodity’s recent prices, with its ID, latest and previous closing prices, update time, and recent closing prices. The two latest closes are used to calculate the percentage change.
+A summary of a commodity's recent closing prices, used to calculate percentage changes and display price trends.
+
+**Instance variables:** `String commodityId`, `double latestClose`, `double previousClose`, `Instant updatedAt`, `List<Double> recentCloses`.
+
+**Relevant methods:** `getCommodityId()`, `getLatestClose()`, `getPreviousClose()`, `getChangePercent()`, `getUpdatedAt()`, `getRecentCloses()`.
 
 ### CommodityInfo
-The crop production of each country for a given commodity: commodity name, year, map from country names to production quantity
+The agricultural production quantities of different countries for a given commodity and year.
+
+**Instance variables:** `String commodityName`, `String year`, `Map<String, Double> productionByCountry`.
+
+**Relevant methods:** `getCommodityName()`, `getYear()`, `getProductionByCountry()`.
 
 ### Strategy
-The rules to backtest: the commodity, the entry conditions (all must be true to buy), the exit conditions (any one sells), an optional stop loss and take profit percentage, the number of years, and the assumptions the bot made.
+A trading strategy containing the conditions and parameters used to perform a backtest.
+
+**Instance variables:** `String ticker`, `List<Condition> entryConditions`, `List<Condition> exitConditions`, `Double stopLossPercent`, `Double takeProfitPercent`, `int years`, `List<String> assumptions`.
+
+**Relevant methods:** `getTicker()`, `getEntryConditions()`, `getExitConditions()`, `getYears()`, `getAssumptions()`, `hasStopLoss()`, `hasTakeProfit()`, `getStopLossPercent()`, `getTakeProfitPercent()`.
 
 ### Condition
-One rule, such as "SMA(20) crosses above SMA(50)" or "RSI(14) below 30": an indicator, a comparison, and either another indicator or a number.
+A trading rule that compares two operands to determine whether an entry or exit condition is satisfied.
+
+**Instance variables:** `Operand left`, `Comparison comparison`, `Operand right`.
+
+**Relevant methods:** `getLeft()`, `getComparison()`, `getRight()`, `toString()`, `equals(Object o)`, `hashCode()`.
 
 ### BacktestResult
-The outcome of a backtest: start and end dates, total return, buy-and-hold return, maximum drawdown, number of trades, and number of winning trades.
+The outcome of a trading strategy evaluated against historical commodity prices.
 
+**Instance variables:** `LocalDate startDate`, `LocalDate endDate`, `double totalReturnPercent`, `double buyAndHoldReturnPercent`, `double maxDrawdownPercent`, `int numberOfTrades`, `int winningTrades`.
+
+**Relevant methods:** `getStartDate()`, `getEndDate()`, `getTotalReturnPercent()`, `getBuyAndHoldReturnPercent()`, `getMaxDrawdownPercent()`, `getNumberOfTrades()`, `getWinningTrades()`, `getWinRatePercent()`, `beatsBuyAndHold()`.
+
+### WeatherLocation
+A geographic location used for historical weather analysis.
+
+**Instance variables:** `String name`, `String country`, `double latitude`, `double longitude`, `ZoneId timeZone`.
+
+**Relevant methods:** `getName()`, `getCountry()`, `getLatitude()`, `getLongitude()`, `getTimeZone()`.
+
+### DailyWeather
+A daily weather record containing temperature, precipitation, wind speed, and humidity measurements.
+
+**Instance variables:** `LocalDate date`, `double maxTemperatureC`, `double minTemperatureC`, `double precipitationMm`, `double maxWindSpeedKmh`, `double meanRelativeHumidityPercent`.
+
+**Relevant methods:** `getDate()`, `getMaxTemperatureC()`, `getMinTemperatureC()`, `getPrecipitationMm()`, `getMaxWindSpeedKmh()`, `getMeanRelativeHumidityPercent()`.
+
+### HourlyWeather
+An hourly weather record containing temperature, precipitation, wind speed, and humidity measurements.
+
+**Instance variables:** `Instant timestamp`, `double temperatureC`, `double precipitationMm`, `double windSpeedKmh`, `double relativeHumidityPercent`.
+
+**Relevant methods:** `getTimestamp()`, `getTemperatureC()`, `getPrecipitationMm()`, `getWindSpeedKmh()`, `getRelativeHumidityPercent()`.
+
+### WeatherTimeRange (Enum)
+The available time ranges for retrieving and displaying historical weather data.
+
+**Enum constants:** `ONE_DAY`, `ONE_WEEK`, `ONE_MONTH`, `ONE_YEAR`.
+
+**Instance variables:** `String label`, `int days`, `boolean hourly`.
+
+**Relevant methods:** `getLabel()`, `getDays()`, `usesHourlyData()`, `fromLabel(String label)`.
 ### WeatherLocation
 A geographic location used for historical weather analysis.
 
