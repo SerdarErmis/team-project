@@ -236,7 +236,7 @@ If your JDK doesn't include JavaFX (for example Eclipse Temurin), running `app.M
 
 To use the **Map** tab, you must first [register an account](https://www.fao.org/faostat/en/#developer-portal) with FAOSTAT. Then, set the environment variables `FAOSTAT_USERNAME` and `FAOSTAT_PASSWORD` to the username and password respectively of the account you just created. The app will still launch if this step is skipped but a message will appear in the Map tab explaining the missing environment variables necessary for its functionality.
 
-The Weather tab uses Open-Meteo's Geocoding and Historical Weather APIs and does not require an API key, but an internet connection is necessary. The Weather tab remains functional when `AGRIBERG_DATA_SOURCE=demo` is enabled, as this setting only affects commodity market data.
+The **Weather** tab uses Open-Meteo's Geocoding and Historical Weather APIs and does not require an API key, but an internet connection is necessary. The Weather tab remains functional when `AGRIBERG_DATA_SOURCE=demo` is enabled, as this setting only affects commodity market data.
 
 ---
 ## Notes
