@@ -172,8 +172,8 @@ The outcome of a backtest: start and end dates, total return, buy-and-hold retur
 
 **Libraries used by the backtest:** ta4j 0.17 (indicators and trade simulation), org.json (reading Gemini's answer).
 
-**API Name:** FAOSTAT API
-**Documentation:** https://www.fao.org/faostat/en/docs/redoc-static.html
+**API Name:** FAOSTAT API<br>
+**Documentation:** https://www.fao.org/faostat/en/docs/redoc-static.html<br>
 **How it is used in the program:**: It is used in the implementation `CommodityInfoDataAccessObject`, providing the historical production quantity for each available country and each available year given a specified crop. It is also used to populate the dropdowns in the Map tab to provide the possible list of crops and the respective years that can be inspected by the user.
 
 **Libraries used by the map:** ControlsFX 11.2.2 was used to generate a clickable world map in the UI of the Map tab.
