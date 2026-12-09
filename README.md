@@ -150,6 +150,34 @@ One rule, such as "SMA(20) crosses above SMA(50)" or "RSI(14) below 30": an indi
 ### BacktestResult
 The outcome of a backtest: start and end dates, total return, buy-and-hold return, maximum drawdown, number of trades, and number of winning trades.
 
+### WeatherLocation
+A geographic location used for historical weather analysis.
+
+**Instance variables:** `String name`, `String country`, `double latitude`, `double longitude`, `ZoneId timeZone`.
+
+**Relevant methods:** `getName()`, `getCountry()`, `getLatitude()`, `getLongitude()`, `getTimeZone()`.
+
+### DailyWeather
+Represents one day's historical weather observations.
+
+**Instance variables:** `LocalDate date`, `double maxTemperatureC`, `double minTemperatureC`, `double precipitationMm`, `double maxWindSpeedKmh`, `double meanRelativeHumidityPercent`.
+
+**Relevant methods:** `getDate()`, `getMaxTemperatureC()`, `getMinTemperatureC()`, `getPrecipitationMm()`, `getMaxWindSpeedKmh()`, `getMeanRelativeHumidityPercent()`.
+
+### HourlyWeather
+Represents one hour's historical weather observations.
+
+**Instance variables:** `Instant timestamp`, `double temperatureC`, `double precipitationMm`, `double windSpeedKmh`, `double relativeHumidityPercent`.
+
+**Relevant methods:** `getTimestamp()`, `getTemperatureC()`, `getPrecipitationMm()`, `getWindSpeedKmh()`, `getRelativeHumidityPercent()`.
+
+### WeatherTimeRange (Enum)
+Defines the supported historical time ranges: `ONE_DAY`, `ONE_WEEK`, `ONE_MONTH`, and `ONE_YEAR`.
+
+**Instance variables:** `String label`, `int days`, `boolean hourly`.
+
+**Relevant methods:** `getLabel()`, `getDays()`, `usesHourlyData()`, `fromLabel(String label)`.
+
 ---
 ## API Usage
 **API Name:** Google Gemini API (model `gemini-3.5-flash-lite` by default)  
@@ -207,6 +235,8 @@ To use the **Backtest** tab, also set `GEMINI_API_KEY` (create a key at https://
 If your JDK doesn't include JavaFX (for example Eclipse Temurin), running `app.Main` directly fails with "JavaFX runtime components are missing". Run `app.AppLauncher` instead, or the Maven goal `javafx:run`.
 
 To use the **Map** tab, you must first [register an account](https://www.fao.org/faostat/en/#developer-portal) with FAOSTAT. Then, set the environment variables `FAOSTAT_USERNAME` and `FAOSTAT_PASSWORD` to the username and password respectively of the account you just created. The app will still launch if this step is skipped but a message will appear in the Map tab explaining the missing environment variables necessary for its functionality.
+
+The Weather tab uses Open-Meteo's Geocoding and Historical Weather APIs and does not require an API key, but an internet connection is necessary. The Weather tab remains functional when `AGRIBERG_DATA_SOURCE=demo` is enabled, as this setting only affects commodity market data.
 
 ---
 ## Notes
