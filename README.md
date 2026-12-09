@@ -219,6 +219,8 @@ Defines the supported historical time ranges: `ONE_DAY`, `ONE_WEEK`, `ONE_MONTH`
 ---
 ## How to Run
 Run `app.Main` (or `app.WatchlistLauncher`). Databento is the default price source.
+To use it, [create a Databento account](https://databento.com/signup) and obtain an API key from the [Databento API Keys portal](https://databento.com/portal/api-keys). 
+Registration requires payment card information, although new accounts receive $125 USD in free data credits valid for six months. Usage beyond these credits may incur charges.
 Set `DATABENTO_API_KEY` in your run configuration's environment variables before
 starting the app. Keep your key out of source code and version control.
 
