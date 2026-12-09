@@ -172,6 +172,11 @@ The outcome of a backtest: start and end dates, total return, buy-and-hold retur
 
 **Libraries used by the backtest:** ta4j 0.17 (indicators and trade simulation), org.json (reading Gemini's answer).
 
+**API Name:** FAOSTAT API
+**Documentation:** https://www.fao.org/faostat/en/docs/redoc-static.html
+**How it is used in the program:**: It is used in the implementation `CommodityInfoDataAccessObject`, providing the historical production quantity for each available country and each available year given a specified crop. It is also used to populate the dropdowns in the Map tab to provide the possible list of crops and the respective years that can be inspected by the user.
+
+**Libraries used by the map:** ControlsFX 11.2.2 was used to generate a clickable world map in the UI of the Map tab.
 ---
 ## Design Diagrams
 ### UML Class Diagram
@@ -193,6 +198,8 @@ override, or set it to `databento`, to use the API again. Run UI tests with
 To use the **Backtest** tab, also set `GEMINI_API_KEY` (create a key at https://aistudio.google.com/app/apikey). Optionally set `GEMINI_MODEL` to use another Gemini model; the default is `gemini-3.5-flash-lite`. Without a Gemini key the rest of the app works normally, and the Backtest tab replies that the AI isn't set up. Backtests usually need more than the 45 days of demo data, so use Databento for that tab.
 
 If your JDK doesn't include JavaFX (for example Eclipse Temurin), running `app.Main` directly fails with "JavaFX runtime components are missing". Run `app.AppLauncher` instead, or the Maven goal `javafx:run`.
+
+To use the **Map** tab, you must first [register an account](https://www.fao.org/faostat/en/#developer-portal) with FAOSTAT. Then, set the environment variables `FAOSTAT_USERNAME` and `FAOSTAT_PASSWORD` to the username and password respectively of the account you just created. The app will still launch if this step is skipped but a message will appear in the Map tab explaining the missing environment variables necessary for its functionality.
 
 ---
 ## Notes
