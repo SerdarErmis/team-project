@@ -1,13 +1,5 @@
 # Team Contract
 
-**Your team is free to revise this contract as your team wishes; we have scaffolded it with a recommended structure similar to the provided sample on Quercus.**
-
-After you reflect on past teamwork experiences and brainstorm a list of actions required for a positive teamwork experience, answer these questions. 
-
-Once you have all agreed on the contents of the team contract, make a PR to merge your team contract into the main branch of your team's repo on GitHub.
-
-**Please remember to remove any of the initial instruction text when your team finalizes your team contract; it should resemble the provided sample once complete, but with details specific to the expectations and norms agreed to by your entire team.**
-
 ---
 ## Purpose of this Contract
 
@@ -18,24 +10,28 @@ This contract sets out shared expectations and commitments for how our team will
 
 ### Communication
 
-* We will communicate on Whatsapp.
-
-* At most 24 hours. 
-
-* if they think they won't be able to meet a deadline, if they have to miss lecture, if there is a critical bug or they delete all the repo and the backup too, etc.
-
-* Listen to everyone.
+* We’ll use WhatsApp for team communication.
+* We’ll respond to team messages within 24 hours.
+* We’ll notify the team as soon as we expect to miss a deadline or know we’ll miss a lecture.
+* We’ll report urgent issues, such as a critical bug or the accidental deletion of the repository or its backup, right away.
+* We’ll give everyone a chance to speak and consider each person’s perspective before making a team decision.
 
 ---
 
 ### [Other Categories of norms and expectations go here]
+GitHub and Code Reviews:
+* We’ll work on separate branches and use pull requests to merge changes into main.
+* We’ll ask at least one teammate to review each pull request and briefly explain what changed and how we tested it.
 
+Meetings and Responsibilities
+*   We’ll use our weekly online meeting to share progress, discuss blockers, and agree on who will handle each task before the next meeting.
+*   If someone misses a meeting, we’ll share the decisions and action items in our WhatsApp group.
 
 ---
 
 ## Decision Making
 
-* Majority vote
+* We’ll give everyone a chance to share their perspective before voting. The option with the most support must receive more than half the votes to be adopted. If no option has a majority, we’ll discuss the remaining concerns and vote again.
 
 ---
 ## Conflict resolution
