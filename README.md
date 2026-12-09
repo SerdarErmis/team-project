@@ -306,16 +306,11 @@ Defines the supported historical time ranges: `ONE_DAY`, `ONE_WEEK`, `ONE_MONTH`
 **Libraries used by the weather:** JavaFX 17 (`LineChart` and `BarChart`) is used to visualize historical temperature, precipitation, wind speed, and humidity data. Gson is used to parse JSON responses from the Open-Meteo APIs.
 
 ---
-
-## Design Diagrams
-### UML Class Diagram
-### Sequence Diagrams
-
----
 ## Design Diagrams
 ### UML Class Diagram
 ### Sequence Diagrams
 ---
+
 ## How to Run
 Run `app.Main` (or `app.WatchlistLauncher`). Databento is the default price source.
 To use it, [create a Databento account](https://databento.com/signup) and obtain an API key from the [Databento API Keys portal](https://databento.com/portal/api-keys). 
