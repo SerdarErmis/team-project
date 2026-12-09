@@ -136,7 +136,22 @@ Success Outcome: The user can view weather conditions and trends for the selecte
 ---
 ## Entities
 ### Commodity
-A actively traded commodity: commodity name, ticker, and current price
+A commodity quote with its ticker, price, and currency.
+
+### CommodityDefinition
+A commodity supported by Agriberg, with its ID, display name, category, and price unit.
+
+### CommodityCatalog
+The collection of supported commodity definitions, with lookup by commodity ID.
+
+### WatchlistEntry
+An item saved to a personal watchlist. A saved commodity is identified by its ticker, and a saved city by its latitude and longitude.
+
+### PriceBar
+One interval on a commodity’s historical price graph, with its timestamp, opening price, high, low, closing price, and trading volume.
+
+### CommodityPriceSnapshot
+A summary of a commodity’s recent prices, with its ID, latest and previous closing prices, update time, and recent closing prices. The two latest closes are used to calculate the percentage change.
 
 ### CommodityInfo
 The crop production of each country for a given commodity: commodity name, year, map from country names to production quantity
