@@ -47,8 +47,11 @@ Meetings and Responsibilities
 
 ## Accountability
 
-* completing their share of the work in a timely manner, seeking assistance from teammates/TAs/instructors when required, etc.
-
+- We’ll agree on who is responsible for each task, what counts as complete, and when it’s due.
+- We’ll complete our share of the work by the agreed deadlines and give progress updates at our weekly meetings.
+- If we get stuck, we’ll ask a teammate, TA, or instructor for help. If a deadline is at risk, we’ll let the team know early enough to adjust the plan.
+- Before handing work over, we’ll check it against the requirements, test any code changes, and flag anything that still needs attention.
+- If someone repeatedly misses commitments, we’ll discuss what’s getting in the way, agree on a plan, and follow up at the next meeting.
 ---
 
 ---
