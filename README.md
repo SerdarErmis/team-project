@@ -178,6 +178,19 @@ The outcome of a backtest: start and end dates, total return, buy-and-hold retur
 
 **Libraries used by the map:** ControlsFX 11.2.2 was used to generate a clickable world map in the UI of the Map tab.
 
+**API Name:** Databento Historical API  
+**Documentation:** https://databento.com/docs  
+**How it is used in the program:** The Prices, Watchlist, and Backtest tabs use Databento to retrieve historical agricultural commodity futures data, including wheat, corn, and soybeans. The application requests daily Open, High, Low, Close, and Volume (OHLCV) data from the `GLBX.MDP3` dataset using the `ohlcv-1d` schema. `DatabentoCommodityMarketDataAccessObject` retrieves the data, which is used to display historical price charts, calculate percentage price changes, and evaluate trading strategies in the Backtest tab.
+
+**API Name:** Open-Meteo Geocoding API  
+**Documentation:** https://open-meteo.com/en/docs/geocoding-api  
+**How it is used in the program:** The Weather tab uses the Geocoding API to search for cities and retrieve their geographic coordinates and time zones. `OpenMeteoGeocodingDataAccessObject` handles these requests, allowing users to select a location for historical weather analysis.
+
+**API Name:** Open-Meteo Historical Weather API  
+**Documentation:** https://open-meteo.com/en/docs/historical-weather-api  
+**How it is used in the program:** The Weather tab uses the Historical Weather API to retrieve hourly and daily weather data, including temperature, precipitation, wind speed, and relative humidity. `OpenMeteoWeatherHistoryDataAccessObject` retrieves the observations, which are used to generate historical weather charts for 1-day, 1-week, 1-month, and 1-year time ranges.
+
+**Libraries used by the weather:** JavaFX 17 (`LineChart`, `BarChart`, and other UI components) is used to generate interactive historical weather visualizations for temperature, precipitation, wind speed, and humidity. Gson is used to parse JSON responses from the Open-Meteo APIs. Java's built-in `PropertyChangeSupport` is used to implement the Observer design pattern, allowing weather charts to update when new data is loaded.
 ---
 ## Design Diagrams
 ### UML Class Diagram
