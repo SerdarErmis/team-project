@@ -112,17 +112,31 @@ Main Success Scenario:
 
 Success Outcome: The user can compare crop production across countries and years.
 
-### View Agricultural Weather Conditions
-Primary Actor: User<br>
-Precondition: Weather data is available for the selected region.<br>
-Trigger: The user selects a region in the weather tab.<br>
-Main Success Scenario:
-1. User selects an agricultural region.
-2. System retrieves temperature and rainfall data.
-3. User selects a date range.
-4. System displays historical weather trends.
 
-Success Outcome: The user can view weather conditions and trends for the selected agricultural region.
+### View Agricultural Weather Conditions
+
+**Primary Actor:** User
+
+**Precondition:** An internet connection is available, and the Open-Meteo APIs are accessible.
+
+**Trigger:** The user opens the Weather tab to analyze historical weather conditions.
+
+**Main Success Scenario:**
+
+1. User searches for a city using the location search field.
+2. System retrieves matching locations from the Open-Meteo Geocoding API.
+3. User selects a city from the search results.
+4. User selects a time range (1d, 1w, 1m, or 1y).
+5. System retrieves historical weather observations for the selected location and time range.
+6. User selects a weather indicator: temperature, rainfall, wind speed, or humidity.
+7. System displays the corresponding historical weather data in an interactive chart.
+8. User can change the indicator or time range to explore different weather trends.
+
+**Alternative Scenarios:**
+- If no matching location is found, the system informs the user.
+- If the weather API request fails, the system displays an error message.
+
+**Success Outcome:** The user can visualize and compare historical weather trends for a selected location, helping them analyze environmental conditions relevant to agricultural production.
 
 (Add additional use cases as needed.)
 ---
